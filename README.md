@@ -24,13 +24,22 @@ Mirror uses a floating, nonactivating macOS panel rather than a managed applicat
 
 No workspace-change hook or floating rule is needed. Remove any older Mirror `exec-on-workspace-change` hook and `on-window-detected` rule, reload AeroSpace, and reopen Mirror after rebuilding.
 
+## VHS effect
+
+Enabled by default: softened, faded colors, subtle animated red/blue color bleed, scanlines, grain, and a light vignette. Processing stays local using Core Image, with late frames dropped to keep the preview responsive. Capture prefers 720p and filtering is capped at 30 fps.
+
+Toggle with **Command–E**, **View → VHS Effect**, or **right-click → Toggle VHS Effect**. The clean view remains mirrored. The effect resets to enabled when the app reopens.
+
+Run the camera-free rendering smoke test with `bash scripts/test-vhs.sh`.
+
 ## Controls
 
 - **Drag** the preview to move the window.
 - **Drag an edge** to resize.
 - **Double-click** or **Control–Command–F** to toggle fullscreen.
 - **Esc** to leave fullscreen.
-- **Right-click** for fullscreen, camera settings, and quit.
+- **Command–E** to toggle the VHS effect.
+- **Right-click** for fullscreen, VHS, camera settings, and quit.
 - **Command–Q** to quit; **Command–H** to hide.
 
 The initial controls hint disappears after four seconds. The macOS camera privacy indicator remains visible as required by the system.

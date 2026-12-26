@@ -4,8 +4,15 @@ import AVFoundation
 final class Camera: @unchecked Sendable {
     let session = AVCaptureSession()
     private let queue = DispatchQueue(label: "Mirror.camera")
+    private let renderer = VHSRenderer()
+    private let output = AVCaptureVideoDataOutput()
 
-    func start(completion: @escaping (String?) -> Void) {
+    func setVHSEnabled(_ enabled: Bool) {
+        renderer.queue.async { self.renderer.isEnabled = enabled }
+    }
+
+    func start(onFrame: @escaping (CGImage) -> Void, completion: @escaping (String?) -> Void) {
+        renderer.onFrame = onFrame
         switch AVCaptureDevice.authorizationStatus(for: .video) {
         case .authorized:
             configure(completion: completion)
@@ -31,13 +38,22 @@ final class Camera: @unchecked Sendable {
                 }
                 let input = try AVCaptureDeviceInput(device: device)
                 self.session.beginConfiguration()
-                self.session.sessionPreset = .high
+                self.session.sessionPreset = self.session.canSetSessionPreset(.hd1280x720) ? .hd1280x720 : .high
                 guard self.session.canAddInput(input) else {
                     self.session.commitConfiguration()
                     completion("The camera couldn't be opened.\nClose other camera apps and try again.")
                     return
                 }
                 self.session.addInput(input)
+                self.output.alwaysDiscardsLateVideoFrames = true
+                self.output.videoSettings = [kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_32BGRA]
+                self.output.setSampleBufferDelegate(self.renderer, queue: self.renderer.queue)
+                guard self.session.canAddOutput(self.output) else {
+                    self.session.commitConfiguration()
+                    completion("Couldn't configure the camera preview.\nReopen Mirror to try again.")
+                    return
+                }
+                self.session.addOutput(self.output)
                 self.session.commitConfiguration()
                 self.session.startRunning()
                 completion(self.session.isRunning ? nil : "The camera couldn't start.\nClose other camera apps and reopen Mirror.")
@@ -55,19 +71,18 @@ final class Camera: @unchecked Sendable {
 }
 
 final class PreviewView: NSView {
-    private let preview: AVCaptureVideoPreviewLayer
+    private let preview = CALayer()
     private let message = NSTextField(wrappingLabelWithString: "Waiting for camera…")
     private let hint = NSTextField(labelWithString: "Drag to move · Double-click for fullscreen · ⌘Q to quit")
     private var hintTimer: Timer?
 
-    init(session: AVCaptureSession) {
-        preview = AVCaptureVideoPreviewLayer(session: session)
+    init() {
         super.init(frame: .zero)
         wantsLayer = true
         layer?.backgroundColor = NSColor.black.cgColor
         layer?.cornerCurve = .continuous
         layer?.masksToBounds = true
-        preview.videoGravity = .resizeAspectFill
+        preview.contentsGravity = .resizeAspectFill
         layer?.addSublayer(preview)
 
         message.textColor = .white
@@ -110,13 +125,16 @@ final class PreviewView: NSView {
         CATransaction.commit()
     }
 
+    func display(_ image: CGImage) {
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        preview.contents = image
+        CATransaction.commit()
+    }
+
     func cameraReady(error: String?) {
         message.stringValue = error ?? ""
         message.isHidden = error == nil
-        if let connection = preview.connection, connection.isVideoMirroringSupported {
-            connection.automaticallyAdjustsVideoMirroring = false
-            connection.isVideoMirrored = true
-        }
     }
 
     private func showHint() {
@@ -139,6 +157,7 @@ final class PreviewView: NSView {
         showHint()
         let menu = NSMenu()
         menu.addItem(withTitle: "Toggle Fullscreen", action: #selector(NSWindow.toggleFullScreen(_:)), keyEquivalent: "")
+        menu.addItem(withTitle: "Toggle VHS Effect", action: #selector(AppDelegate.toggleVHS(_:)), keyEquivalent: "")
         menu.addItem(withTitle: "Camera Privacy Settings…", action: #selector(AppDelegate.openCameraSettings), keyEquivalent: "")
         menu.addItem(.separator())
         menu.addItem(withTitle: "Quit Mirror", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
@@ -165,6 +184,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private let camera = Camera()
     private var window: CameraWindow!
     private var observers: [NSObjectProtocol] = []
+    private var vhsEnabled = true
+    private var vhsMenuItem: NSMenuItem?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         makeMenu()
@@ -184,7 +205,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         window.minSize = NSSize(width: 360, height: 240)
         window.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
         window.isReleasedWhenClosed = false
-        let preview = PreviewView(session: camera.session)
+        let preview = PreviewView()
         window.contentView = preview
         window.center()
         window.makeKeyAndOrderFront(nil)
@@ -200,9 +221,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         observers.append(center.addObserver(forName: .AVCaptureSessionInterruptionEnded, object: camera.session, queue: .main) { [weak preview] _ in
             preview?.cameraReady(error: nil)
         })
-        camera.start { [weak preview] error in
+        camera.start(onFrame: { [weak preview] image in
+            preview?.display(image)
+        }, completion: { [weak preview] error in
             DispatchQueue.main.async { preview?.cameraReady(error: error) }
-        }
+        })
     }
 
     private func makeMenu() {
@@ -222,8 +245,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let fullscreen = NSMenuItem(title: "Toggle Fullscreen", action: #selector(NSWindow.toggleFullScreen(_:)), keyEquivalent: "f")
         fullscreen.keyEquivalentModifierMask = [.command, .control]
         viewMenu.addItem(fullscreen)
+        let vhs = NSMenuItem(title: "VHS Effect", action: #selector(toggleVHS(_:)), keyEquivalent: "e")
+        vhs.state = .on
+        viewMenu.addItem(vhs)
+        vhsMenuItem = vhs
         viewItem.submenu = viewMenu
         NSApp.mainMenu = main
+    }
+
+    @objc func toggleVHS(_ sender: Any?) {
+        vhsEnabled.toggle()
+        vhsMenuItem?.state = vhsEnabled ? .on : .off
+        camera.setVHSEnabled(vhsEnabled)
     }
 
     @objc func openCameraSettings() {
