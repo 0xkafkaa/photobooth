@@ -1,0 +1,236 @@
+import AppKit
+import AVFoundation
+
+final class Camera: @unchecked Sendable {
+    let session = AVCaptureSession()
+    private let queue = DispatchQueue(label: "Mirror.camera")
+
+    func start(completion: @escaping (String?) -> Void) {
+        switch AVCaptureDevice.authorizationStatus(for: .video) {
+        case .authorized:
+            configure(completion: completion)
+        case .notDetermined:
+            AVCaptureDevice.requestAccess(for: .video) { granted in
+                if granted {
+                    self.configure(completion: completion)
+                } else {
+                    completion("Camera access is off.\nEnable Mirror in System Settings → Privacy & Security → Camera, then reopen the app.")
+                }
+            }
+        default:
+            completion("Camera access is off.\nEnable Mirror in System Settings → Privacy & Security → Camera, then reopen the app.")
+        }
+    }
+
+    private func configure(completion: @escaping (String?) -> Void) {
+        queue.async {
+            do {
+                guard let device = AVCaptureDevice.default(for: .video) else {
+                    completion("No camera found.\nConnect a camera and reopen Mirror.")
+                    return
+                }
+                let input = try AVCaptureDeviceInput(device: device)
+                self.session.beginConfiguration()
+                self.session.sessionPreset = .high
+                guard self.session.canAddInput(input) else {
+                    self.session.commitConfiguration()
+                    completion("The camera couldn't be opened.\nClose other camera apps and try again.")
+                    return
+                }
+                self.session.addInput(input)
+                self.session.commitConfiguration()
+                self.session.startRunning()
+                completion(self.session.isRunning ? nil : "The camera couldn't start.\nClose other camera apps and reopen Mirror.")
+            } catch {
+                completion("Couldn't open the camera.\n\(error.localizedDescription)")
+            }
+        }
+    }
+
+    func stop() {
+        queue.async {
+            if self.session.isRunning { self.session.stopRunning() }
+        }
+    }
+}
+
+final class PreviewView: NSView {
+    private let preview: AVCaptureVideoPreviewLayer
+    private let message = NSTextField(wrappingLabelWithString: "Waiting for camera…")
+    private let hint = NSTextField(labelWithString: "Drag to move · Double-click for fullscreen · ⌘Q to quit")
+    private var hintTimer: Timer?
+
+    init(session: AVCaptureSession) {
+        preview = AVCaptureVideoPreviewLayer(session: session)
+        super.init(frame: .zero)
+        wantsLayer = true
+        layer?.backgroundColor = NSColor.black.cgColor
+        preview.videoGravity = .resizeAspectFill
+        layer?.addSublayer(preview)
+
+        message.textColor = .white
+        message.alignment = .center
+        message.font = .systemFont(ofSize: 15)
+        message.translatesAutoresizingMaskIntoConstraints = false
+        addSubview(message)
+
+        hint.textColor = NSColor.white.withAlphaComponent(0.85)
+        hint.font = .systemFont(ofSize: 12, weight: .medium)
+        hint.alignment = .center
+        hint.wantsLayer = true
+        hint.layer?.backgroundColor = NSColor.black.withAlphaComponent(0.55).cgColor
+        hint.layer?.cornerRadius = 6
+        hint.translatesAutoresizingMaskIntoConstraints = false
+        addSubview(hint)
+
+        NSLayoutConstraint.activate([
+            message.centerXAnchor.constraint(equalTo: centerXAnchor),
+            message.centerYAnchor.constraint(equalTo: centerYAnchor),
+            message.widthAnchor.constraint(lessThanOrEqualTo: widthAnchor, constant: -48),
+            hint.centerXAnchor.constraint(equalTo: centerXAnchor),
+            hint.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -20),
+            hint.widthAnchor.constraint(lessThanOrEqualTo: widthAnchor, constant: -24),
+            hint.heightAnchor.constraint(equalToConstant: 30)
+        ])
+        showHint()
+    }
+
+    required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
+
+    override func layout() {
+        super.layout()
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        preview.frame = bounds
+        CATransaction.commit()
+    }
+
+    func cameraReady(error: String?) {
+        message.stringValue = error ?? ""
+        message.isHidden = error == nil
+        if let connection = preview.connection, connection.isVideoMirroringSupported {
+            connection.automaticallyAdjustsVideoMirroring = false
+            connection.isVideoMirrored = true
+        }
+    }
+
+    private func showHint() {
+        hint.isHidden = false
+        hintTimer?.invalidate()
+        hintTimer = Timer.scheduledTimer(withTimeInterval: 4, repeats: false) { [weak self] _ in
+            self?.hint.isHidden = true
+        }
+    }
+
+    override func mouseDown(with event: NSEvent) {
+        if event.clickCount == 2 {
+            window?.toggleFullScreen(nil)
+        } else if window?.styleMask.contains(.fullScreen) != true {
+            window?.performDrag(with: event)
+        }
+    }
+
+    override func rightMouseDown(with event: NSEvent) {
+        showHint()
+        let menu = NSMenu()
+        menu.addItem(withTitle: "Toggle Fullscreen", action: #selector(NSWindow.toggleFullScreen(_:)), keyEquivalent: "")
+        menu.addItem(withTitle: "Camera Privacy Settings…", action: #selector(AppDelegate.openCameraSettings), keyEquivalent: "")
+        menu.addItem(.separator())
+        menu.addItem(withTitle: "Quit Mirror", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+        NSMenu.popUpContextMenu(menu, with: event, for: self)
+    }
+}
+
+final class CameraWindow: NSWindow {
+    override var canBecomeKey: Bool { true }
+    override var canBecomeMain: Bool { true }
+
+    override func keyDown(with event: NSEvent) {
+        if event.keyCode == 53, styleMask.contains(.fullScreen) {
+            toggleFullScreen(nil)
+        } else {
+            super.keyDown(with: event)
+        }
+    }
+}
+
+final class AppDelegate: NSObject, NSApplicationDelegate {
+    private let camera = Camera()
+    private var window: CameraWindow!
+    private var observers: [NSObjectProtocol] = []
+
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        makeMenu()
+        window = CameraWindow(
+            contentRect: NSRect(x: 0, y: 0, width: 960, height: 600),
+            styleMask: [.borderless, .resizable],
+            backing: .buffered,
+            defer: false
+        )
+        window.title = "Mirror"
+        window.backgroundColor = .black
+        window.hasShadow = false
+        window.minSize = NSSize(width: 360, height: 240)
+        window.collectionBehavior = [.fullScreenPrimary]
+        window.isReleasedWhenClosed = false
+        let preview = PreviewView(session: camera.session)
+        window.contentView = preview
+        window.center()
+        window.makeKeyAndOrderFront(nil)
+        NSApp.activate(ignoringOtherApps: true)
+
+        let center = NotificationCenter.default
+        observers.append(center.addObserver(forName: .AVCaptureSessionRuntimeError, object: camera.session, queue: .main) { [weak preview] _ in
+            preview?.cameraReady(error: "The camera stopped.\nReopen Mirror to reconnect.")
+        })
+        observers.append(center.addObserver(forName: .AVCaptureSessionWasInterrupted, object: camera.session, queue: .main) { [weak preview] _ in
+            preview?.cameraReady(error: "Camera temporarily unavailable.")
+        })
+        observers.append(center.addObserver(forName: .AVCaptureSessionInterruptionEnded, object: camera.session, queue: .main) { [weak preview] _ in
+            preview?.cameraReady(error: nil)
+        })
+        camera.start { [weak preview] error in
+            DispatchQueue.main.async { preview?.cameraReady(error: error) }
+        }
+    }
+
+    private func makeMenu() {
+        let main = NSMenu()
+        let appItem = NSMenuItem()
+        main.addItem(appItem)
+        let appMenu = NSMenu()
+        appMenu.addItem(withTitle: "Camera Privacy Settings…", action: #selector(openCameraSettings), keyEquivalent: ",")
+        appMenu.addItem(.separator())
+        appMenu.addItem(withTitle: "Hide Mirror", action: #selector(NSApplication.hide(_:)), keyEquivalent: "h")
+        appMenu.addItem(withTitle: "Quit Mirror", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+        appItem.submenu = appMenu
+
+        let viewItem = NSMenuItem()
+        main.addItem(viewItem)
+        let viewMenu = NSMenu(title: "View")
+        let fullscreen = NSMenuItem(title: "Toggle Fullscreen", action: #selector(NSWindow.toggleFullScreen(_:)), keyEquivalent: "f")
+        fullscreen.keyEquivalentModifierMask = [.command, .control]
+        viewMenu.addItem(fullscreen)
+        viewItem.submenu = viewMenu
+        NSApp.mainMenu = main
+    }
+
+    @objc func openCameraSettings() {
+        if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Camera") {
+            NSWorkspace.shared.open(url)
+        }
+    }
+
+    func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { true }
+
+    func applicationWillTerminate(_ notification: Notification) {
+        camera.stop()
+        observers.forEach(NotificationCenter.default.removeObserver)
+    }
+}
+
+let app = NSApplication.shared
+let delegate = AppDelegate()
+app.delegate = delegate
+app.setActivationPolicy(.regular)
+app.run()

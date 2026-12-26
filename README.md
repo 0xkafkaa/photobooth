@@ -1,0 +1,32 @@
+# Mirror
+
+A minimal native macOS camera mirror. The live preview fills a borderless, shadow-free window: no title bar, frame, or persistent controls. Video is mirrored like Photo Booth and cropped to fill the window. No recording, microphone access, or uploads.
+
+## Run
+
+Requires macOS 13+ and Apple's command-line tools (`xcode-select --install`).
+
+```sh
+bash scripts/run.sh
+```
+
+Allow camera access when macOS asks. The script builds and ad-hoc signs `dist/Mirror.app`, then opens it. You can later open that app directly in Finder. To build without launching:
+
+```sh
+bash scripts/run.sh --build-only
+```
+
+Use the app bundle rather than `swift run` so macOS can identify the app and its camera permission description. Local ad-hoc rebuilds may require granting camera permission again; distribution should use a stable Apple signing identity.
+
+## Controls
+
+- **Drag** the preview to move the window.
+- **Drag an edge** to resize.
+- **Double-click** or **Control–Command–F** to toggle fullscreen.
+- **Esc** to leave fullscreen.
+- **Right-click** for fullscreen, camera settings, and quit.
+- **Command–Q** to quit; **Command–H** to hide.
+
+The initial controls hint disappears after four seconds. The macOS camera privacy indicator remains visible as required by the system.
+
+If the camera is unavailable, close other camera apps and reopen Mirror. If access was denied, use **Mirror → Camera Privacy Settings…**, enable access, then reopen.
