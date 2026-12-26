@@ -170,6 +170,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         window.title = "Mirror"
         window.backgroundColor = .black
         window.hasShadow = false
+        window.level = .floating
         window.minSize = NSSize(width: 360, height: 240)
         window.collectionBehavior = [.fullScreenPrimary]
         window.isReleasedWhenClosed = false

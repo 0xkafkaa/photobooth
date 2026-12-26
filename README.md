@@ -1,6 +1,6 @@
 # Mirror
 
-A minimal native macOS camera mirror. The live preview fills a borderless, shadow-free window: no title bar, frame, or persistent controls. Video is mirrored like Photo Booth and cropped to fill the window. No recording, microphone access, or uploads.
+A minimal native macOS camera mirror. The live preview fills an always-on-top, borderless, shadow-free window: no title bar, frame, or persistent controls. Video is mirrored like Photo Booth and cropped to fill the window. No recording, microphone access, or uploads.
 
 ## Run
 
