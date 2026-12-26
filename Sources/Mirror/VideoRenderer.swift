@@ -20,6 +20,11 @@ final class VideoRenderer: NSObject, AVCaptureVideoDataOutputSampleBufferDelegat
     private let ascii = ASCIIEffect()
     private let subject = SubjectIsolation()
 
+    // Called on `queue`, just like all other renderer mutations.
+    func setColorScheme(_ scheme: ASCIIColorScheme) {
+        ascii.setColorScheme(scheme)
+    }
+
     func captureOutput(_ output: AVCaptureOutput, didOutput sampleBuffer: CMSampleBuffer, from connection: AVCaptureConnection) {
         let time = CMSampleBufferGetPresentationTimeStamp(sampleBuffer).seconds
         // Tolerate nominal 30 fps timestamp rounding without halving frame rate.

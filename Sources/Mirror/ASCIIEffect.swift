@@ -7,20 +7,15 @@ final class ASCIIEffect {
     private let ramp = Array("  .:1100000$$$$")
     private let colorSpace = CGColorSpaceCreateDeviceRGB()
     private var exposure: (black: Double, white: Double)?
-    // The reference uses an emission/heat ramp, not one flat terminal green:
-    // shadow teal → leafy green → yellow highlights → warm pink hot spots.
-    private let palette: [CGColor] = (0..<48).map { level in
-        let stops: [(Double, [Double])] = [
-            (0, [0.10, 0.23, 0.21]), (0.20, [0.22, 0.48, 0.35]),
-            (0.43, [0.49, 0.73, 0.32]), (0.65, [0.84, 0.91, 0.38]),
-            (0.80, [1.0, 0.88, 0.50]), (1, [0.96, 0.38, 0.70])
-        ]
-        let value = Double(level) / 47
-        let upper = stops.firstIndex(where: { $0.0 >= value }) ?? (stops.count - 1)
-        let lower = max(0, upper - 1)
-        let t = (value - stops[lower].0) / max(0.001, stops[upper].0 - stops[lower].0)
-        let rgb = (0..<3).map { stops[lower].1[$0] * (1 - t) + stops[upper].1[$0] * t }
-        return CGColor(red: rgb[0], green: rgb[1], blue: rgb[2], alpha: 1)
+    private var palette: [CGColor]
+
+    init(colorScheme: ASCIIColorScheme = .reference) {
+        palette = colorScheme.colors
+    }
+
+    // Called on the rendering queue. Keep exposure stable during color changes.
+    func setColorScheme(_ scheme: ASCIIColorScheme) {
+        palette = scheme.colors
     }
 
     func render(_ input: CIImage, context: CIContext, glow: Bool = true) -> CGImage? {

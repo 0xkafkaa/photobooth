@@ -34,6 +34,22 @@ Depth comes from local contrast, subject-only exposure metering, and a 48-step h
 
 Use **Command–Shift–A** to toggle ASCII, **Command–E** to switch to VHS, or **Command–0** for the clean camera. All three are also available in **View** and the right-click menu. ASCII is selected again when the app reopens.
 
+### Color schemes
+
+Choose **View → ASCII Colors** or **right-click → ASCII Colors**, or press **Command–Shift–C** to cycle:
+
+| Scheme | Colors |
+| --- | --- |
+| Reference | Original green → yellow → pink |
+| Aurora | Teal → mint → lime |
+| Ocean | Blue → cyan → ice |
+| Sunset | Rose → coral → gold |
+| Synthwave | Violet → magenta → cyan |
+| Amber | Warm amber phosphor |
+| Monochrome | Silver → white |
+
+Choosing a scheme switches to ASCII immediately. The selected scheme is remembered across launches; **Reference** restores the original approved colors. All schemes preserve the same glyphs, shading, silhouette, charcoal background, and glow.
+
 Run the camera-free ASCII rendering smoke test with `bash scripts/test-ascii.sh`.
 
 ## VHS effect
@@ -54,6 +70,7 @@ Run the camera-free rendering smoke test with `bash scripts/test-vhs.sh`.
 - **Esc** to leave fullscreen.
 - **Command–Shift–A** to toggle ASCII; **Command–E** to toggle VHS.
 - **Command–0** for the clean camera.
+- **Command–Shift–C** to cycle ASCII color schemes.
 - **Right-click** for fullscreen, effects, camera settings, and quit.
 - **Command–Q** to quit; **Command–H** to hide.
 

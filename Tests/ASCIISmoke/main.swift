@@ -69,4 +69,31 @@ let tones: [[Double]] = (0..<4).map { strip in
 precondition(tones[1][1] > tones[1][0] * 1.1, "Midtones must be green")
 precondition(tones[2][0] > tones[1][0] + 5 && tones[2][1] > tones[2][0] * 0.9, "Highlights must be yellow")
 precondition(tones[3][0] > tones[3][1] * 1.1 && tones[3][2] > tones[3][1] * 1.05, "Hot spots must be pink")
-print("ASCII smoke test passed: orientation, dimensions, opacity, green/yellow/pink shading, and glow halos.")
+// Every scheme must render a distinct image while preserving dimensions and
+// opacity. Use a range of input tones to exercise each gradient, not just white.
+var schemes = Set<Data>()
+for scheme in ASCIIColorScheme.allCases {
+    precondition(ASCIIColorScheme(rawValue: scheme.rawValue) == scheme, "Scheme IDs must round-trip for saved preferences")
+    precondition(scheme.colors.count == 48)
+    precondition(scheme.colors.allSatisfy { color in
+        (color.components ?? []).allSatisfy { $0.isFinite && $0 >= 0 && $0 <= 1 }
+    })
+    guard let frame = ASCIIEffect(colorScheme: scheme).render(shading, context: context),
+          let data = frame.dataProvider?.data else { fatalError("Failed to render \(scheme.title)") }
+    precondition(frame.width == 640 && frame.height == 480)
+    let bytes = Array(UnsafeBufferPointer(start: CFDataGetBytePtr(data), count: CFDataGetLength(data)))
+    precondition(stride(from: 3, to: bytes.count, by: 4).allSatisfy { bytes[$0] == 255 })
+    schemes.insert(Data(bytes))
+}
+precondition(schemes.count == ASCIIColorScheme.allCases.count, "Color schemes must look different")
+precondition(ASCIIColorScheme.allCases.last?.next == .reference, "Cycling must wrap back to Reference")
+
+let switchable = ASCIIEffect()
+let before = switchable.render(shading, context: context, glow: false)!
+switchable.setColorScheme(.ocean)
+_ = switchable.render(shading, context: context, glow: false)
+switchable.setColorScheme(.reference)
+let restored = switchable.render(shading, context: context, glow: false)!
+precondition((before.dataProvider!.data! as Data) == (restored.dataProvider!.data! as Data),
+             "Returning to Reference must preserve the approved look")
+print("ASCII smoke test passed: orientation, opacity, shading, glow, all \(schemes.count) color schemes, and palette switching.")

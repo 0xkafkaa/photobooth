@@ -11,6 +11,10 @@ final class Camera: @unchecked Sendable {
         renderer.queue.async { self.renderer.mode = effect }
     }
 
+    func setColorScheme(_ scheme: ASCIIColorScheme) {
+        renderer.queue.async { self.renderer.setColorScheme(scheme) }
+    }
+
     func start(onFrame: @escaping (CGImage) -> Void, completion: @escaping (String?) -> Void) {
         renderer.onFrame = onFrame
         switch AVCaptureDevice.authorizationStatus(for: .video) {
@@ -160,6 +164,11 @@ final class PreviewView: NSView {
         menu.addItem(withTitle: "Toggle ASCII Effect", action: #selector(AppDelegate.toggleASCII(_:)), keyEquivalent: "")
         menu.addItem(withTitle: "Toggle VHS Effect", action: #selector(AppDelegate.toggleVHS(_:)), keyEquivalent: "")
         menu.addItem(withTitle: "Clean Camera", action: #selector(AppDelegate.showClean(_:)), keyEquivalent: "")
+        if let delegate = NSApp.delegate as? AppDelegate {
+            let colors = NSMenuItem(title: "ASCII Colors", action: nil, keyEquivalent: "")
+            colors.submenu = delegate.makeColorSchemeMenu()
+            menu.addItem(colors)
+        }
         menu.addItem(withTitle: "Camera Privacy Settings…", action: #selector(AppDelegate.openCameraSettings), keyEquivalent: "")
         menu.addItem(.separator())
         menu.addItem(withTitle: "Quit Mirror", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
@@ -190,9 +199,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var asciiMenuItem: NSMenuItem?
     private var vhsMenuItem: NSMenuItem?
     private var cleanMenuItem: NSMenuItem?
+    private var colorScheme = ASCIIColorScheme(rawValue: UserDefaults.standard.string(forKey: "asciiColorScheme") ?? "") ?? .reference
+    private var colorSchemeMenu: NSMenu?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         makeMenu()
+        camera.setColorScheme(colorScheme)
         window = CameraWindow(
             contentRect: NSRect(x: 0, y: 0, width: 960, height: 600),
             styleMask: [.borderless, .resizable, .nonactivatingPanel],
@@ -261,8 +273,52 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let clean = NSMenuItem(title: "Clean Camera", action: #selector(showClean(_:)), keyEquivalent: "0")
         viewMenu.addItem(clean)
         cleanMenuItem = clean
+        let colors = NSMenuItem(title: "ASCII Colors", action: nil, keyEquivalent: "")
+        let schemes = makeColorSchemeMenu()
+        colors.submenu = schemes
+        colorSchemeMenu = schemes
+        viewMenu.addItem(colors)
         viewItem.submenu = viewMenu
         NSApp.mainMenu = main
+    }
+
+    func makeColorSchemeMenu() -> NSMenu {
+        let menu = NSMenu(title: "ASCII Colors")
+        for scheme in ASCIIColorScheme.allCases {
+            let item = NSMenuItem(title: scheme.title, action: #selector(chooseColorScheme(_:)), keyEquivalent: "")
+            item.target = self
+            item.representedObject = scheme.rawValue
+            item.state = scheme == colorScheme ? .on : .off
+            menu.addItem(item)
+        }
+        menu.addItem(.separator())
+        let cycle = NSMenuItem(title: "Next Color Scheme", action: #selector(cycleColorScheme(_:)), keyEquivalent: "c")
+        cycle.keyEquivalentModifierMask = [.command, .shift]
+        cycle.target = self
+        menu.addItem(cycle)
+        return menu
+    }
+
+    private func selectColorScheme(_ scheme: ASCIIColorScheme) {
+        colorScheme = scheme
+        UserDefaults.standard.set(scheme.rawValue, forKey: "asciiColorScheme")
+        for item in colorSchemeMenu?.items ?? [] {
+            if let value = item.representedObject as? String {
+                item.state = value == scheme.rawValue ? .on : .off
+            }
+        }
+        camera.setColorScheme(scheme)
+        selectEffect(.ascii)
+    }
+
+    @objc func chooseColorScheme(_ sender: NSMenuItem) {
+        guard let value = sender.representedObject as? String,
+              let scheme = ASCIIColorScheme(rawValue: value) else { return }
+        selectColorScheme(scheme)
+    }
+
+    @objc func cycleColorScheme(_ sender: Any?) {
+        selectColorScheme(colorScheme.next)
     }
 
     private func selectEffect(_ selected: CameraEffect) {
