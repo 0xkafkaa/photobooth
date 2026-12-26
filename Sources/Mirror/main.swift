@@ -141,7 +141,9 @@ final class PreviewView: NSView {
     }
 }
 
-final class CameraWindow: NSWindow {
+// AeroSpace leaves floating accessibility panels unmanaged, so workspace
+// changes don't move or retile the camera preview.
+final class CameraWindow: NSPanel {
     override var canBecomeKey: Bool { true }
     override var canBecomeMain: Bool { true }
 
@@ -163,7 +165,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         makeMenu()
         window = CameraWindow(
             contentRect: NSRect(x: 0, y: 0, width: 960, height: 600),
-            styleMask: [.borderless, .resizable],
+            styleMask: [.borderless, .resizable, .nonactivatingPanel],
             backing: .buffered,
             defer: false
         )
@@ -171,8 +173,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         window.backgroundColor = .black
         window.hasShadow = false
         window.level = .floating
+        window.hidesOnDeactivate = false
+        window.isFloatingPanel = true
         window.minSize = NSSize(width: 360, height: 240)
-        window.collectionBehavior = [.fullScreenPrimary]
+        window.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
         window.isReleasedWhenClosed = false
         let preview = PreviewView(session: camera.session)
         window.contentView = preview

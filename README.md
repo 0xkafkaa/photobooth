@@ -18,6 +18,12 @@ bash scripts/run.sh --build-only
 
 Use the app bundle rather than `swift run` so macOS can identify the app and its camera permission description. Local ad-hoc rebuilds may require granting camera permission again; distribution should use a stable Apple signing identity.
 
+## AeroSpace
+
+Mirror uses a floating, nonactivating macOS panel rather than a managed application window. AeroSpace should leave it unmanaged, keeping its screen position unchanged when switching workspaces. It also joins native macOS Spaces and remains visible when other applications activate.
+
+No workspace-change hook or floating rule is needed. Remove any older Mirror `exec-on-workspace-change` hook and `on-window-detected` rule, reload AeroSpace, and reopen Mirror after rebuilding.
+
 ## Controls
 
 - **Drag** the preview to move the window.
