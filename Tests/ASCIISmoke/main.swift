@@ -96,4 +96,17 @@ switchable.setColorScheme(.reference)
 let restored = switchable.render(shading, context: context, glow: false)!
 precondition((before.dataProvider!.data! as Data) == (restored.dataProvider!.data! as Data),
              "Returning to Reference must preserve the approved look")
-print("ASCII smoke test passed: orientation, opacity, shading, glow, all \(schemes.count) color schemes, and palette switching.")
+// Empty/removed background stays pure black, even with bloom enabled.
+for glow in [false, true] {
+    let empty = ASCIIEffect().render(black, context: context, glow: glow)!
+    let data = empty.dataProvider!.data!
+    let bytes = Array(UnsafeBufferPointer(start: CFDataGetBytePtr(data), count: CFDataGetLength(data)))
+    for y in 0..<480 {
+        for x in 0..<640 {
+            let offset = y * empty.bytesPerRow + x * 4
+            precondition(bytes[offset] == 0 && bytes[offset + 1] == 0 && bytes[offset + 2] == 0,
+                         "The background must be pure black")
+        }
+    }
+}
+print("ASCII smoke test passed: orientation, black background, opacity, shading, glow, all \(schemes.count) color schemes, and palette switching.")

@@ -60,7 +60,7 @@ final class ASCIIEffect {
         guard let canvas = CGContext(data: nil, width: width, height: height,
                                      bitsPerComponent: 8, bytesPerRow: 0, space: colorSpace,
                                      bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return nil }
-        canvas.setFillColor(CGColor(red: 0.105, green: 0.11, blue: 0.105, alpha: 1))
+        canvas.setFillColor(CGColor(gray: 0, alpha: 1))
         canvas.fill(CGRect(x: 0, y: 0, width: width, height: height))
         let font = CTFontCreateWithName("Menlo-Regular" as CFString, cellWidth * 0.76 / 0.60205, nil)
         let attributes: [NSAttributedString.Key: Any] = [
