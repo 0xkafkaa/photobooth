@@ -20,6 +20,16 @@ After rebuilding code, quit and reopen Mirror once to run the new version. The b
 
 Use the app bundle rather than `swift run` so macOS can identify the app and its camera permission description. Local ad-hoc rebuilds may require granting camera permission again; distribution should use a stable Apple signing identity.
 
+## Install in Applications
+
+1. Build with `bash scripts/run.sh --build-only` and quit any running copy of Mirror.
+2. In Finder, drag **`dist/Mirror.app`** into **Applications**. Choose **Replace** if an older copy is already installed.
+3. Open **Applications → Mirror**. Drag it into the Dock if you want to keep it there.
+
+The app includes an original macOS icon: a glowing ASCII portrait on a dark rounded tile. Its `.icns` bundle contains all standard 16–1024px representations for Finder and Retina Dock rendering. Preview: [`Resources/AppIcon.png`](Resources/AppIcon.png).
+
+To regenerate the artwork, run `bash scripts/generate-icon.sh`, then rebuild and replace the installed app. Future builds also require replacing the copy in Applications. If a pinned Dock item still shows an old icon, remove that item and drag the updated app back in.
+
 ## AeroSpace
 
 Mirror uses a floating, nonactivating macOS panel rather than a managed application window. AeroSpace should leave it unmanaged, keeping its screen position unchanged when switching workspaces. It also joins native macOS Spaces and remains visible when other applications activate.
