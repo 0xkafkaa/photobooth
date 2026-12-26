@@ -51,7 +51,9 @@ final class ASCIIEffect {
                 text.append(ramp[index])
             }
             let line = CTLineCreateWithAttributedString(NSAttributedString(string: text, attributes: attributes))
-            canvas.textPosition = CGPoint(x: 0, y: CGFloat(row) * cellHeight + baseline)
+            // Core Image's bitmap rows arrive top-first; Core Text positions
+            // use a bottom-left origin. Reverse rows when placing glyphs.
+            canvas.textPosition = CGPoint(x: 0, y: CGFloat(rows - 1 - row) * cellHeight + baseline)
             CTLineDraw(line, canvas)
         }
         return canvas.makeImage()

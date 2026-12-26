@@ -10,20 +10,20 @@ let white = CIImage(color: CIColor(red: 1, green: 1, blue: 1))
 let input = white.composited(over: black)
 guard let output = effect.render(input, context: context) else { fatalError("ASCII rendering failed") }
 precondition(output.width == 640 && output.height == 480)
-var pixels = [UInt8](repeating: 0, count: 640 * 480 * 4)
-pixels.withUnsafeMutableBytes {
-    context.render(CIImage(cgImage: output), toBitmap: $0.baseAddress!, rowBytes: 640 * 4,
-                   bounds: bounds, format: .RGBA8, colorSpace: CGColorSpaceCreateDeviceRGB())
-}
-// Check spatial orientation, not just that some characters appeared.
+// Inspect the displayed CGImage's top-first bitmap directly. Re-rendering it
+// through Core Image would reintroduce a coordinate conversion into the test.
+guard let data = output.dataProvider?.data else { fatalError("Missing ASCII pixels") }
+let pixels = Array(UnsafeBufferPointer(start: CFDataGetBytePtr(data), count: CFDataGetLength(data)))
+let rowBytes = output.bytesPerRow
+// The source's upper half is white, so the displayed upper half must have glyphs.
 func averageGreen(y: Int) -> Double {
     var sum = 0
     for row in y..<(y + 120) {
-        for column in 0..<640 { sum += Int(pixels[(row * 640 + column) * 4 + 1]) }
+        for column in 0..<640 { sum += Int(pixels[row * rowBytes + column * 4 + 1]) }
     }
     return Double(sum) / Double(120 * 640)
 }
-precondition(averageGreen(y: 300) > averageGreen(y: 30) + 10, "ASCII must preserve vertical orientation")
+precondition(averageGreen(y: 30) > averageGreen(y: 300) + 10, "The displayed upper half must stay upright")
 precondition(stride(from: 3, to: pixels.count, by: 4).allSatisfy { pixels[$0] == 255 })
 let colors = Set(stride(from: 0, to: pixels.count, by: 4).map { pixels[$0 + 1] })
 precondition(colors.count > 2, "Glyphs must have antialiased edges")
