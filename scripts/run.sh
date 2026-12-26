@@ -6,7 +6,12 @@ swift build -c release
 BIN_DIR="$(swift build -c release --show-bin-path)"
 APP="$PWD/dist/Mirror.app"
 mkdir -p "$APP/Contents/MacOS"
-cp "$BIN_DIR/Mirror" "$APP/Contents/MacOS/Mirror"
+# Never overwrite the inode of a running, signed executable: macOS can kill
+# that process on a later code-page fault. Install a fresh inode by rename.
+STAGING="$(mktemp -d "$PWD/dist/.mirror-build.XXXXXX")"
+trap 'rm -rf "$STAGING"' EXIT
+cp "$BIN_DIR/Mirror" "$STAGING/Mirror"
+mv -f "$STAGING/Mirror" "$APP/Contents/MacOS/Mirror"
 cp Resources/Info.plist "$APP/Contents/Info.plist"
 codesign --force --sign - "$APP"
 

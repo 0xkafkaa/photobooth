@@ -16,6 +16,8 @@ Allow camera access when macOS asks. The script builds and ad-hoc signs `dist/Mi
 bash scripts/run.sh --build-only
 ```
 
+After rebuilding code, quit and reopen Mirror once to run the new version. The build script replaces the executable by rename rather than overwriting a running binary. Color changes within the running app do not require a restart.
+
 Use the app bundle rather than `swift run` so macOS can identify the app and its camera permission description. Local ad-hoc rebuilds may require granting camera permission again; distribution should use a stable Apple signing identity.
 
 ## AeroSpace
@@ -26,7 +28,7 @@ No workspace-change hook or floating rule is needed. Remove any older Mirror `ex
 
 ## ASCII effect
 
-Enabled by default: a glowing ASCII portrait styled after [`reference.png`](reference.png). Small, spaced `0`/`$` glyphs form a staggered grid on charcoal, with teal/green shadows, yellow highlights, and warm pink hot spots. Up to 128 columns and tighter row spacing give the silhouette finer detail. No camera pixels are drawn underneath the text.
+Enabled by default: a glowing ASCII portrait styled after [`reference.png`](reference.png). Small, spaced `0`/`$` glyphs form a staggered grid on pure black, with teal/green shadows, yellow highlights, and warm pink hot spots. Up to 128 columns and tighter row spacing give the silhouette finer detail. No camera pixels are drawn underneath the text.
 
 Vision person segmentation removes the room behind you, locally on your Mac. Its mask updates at up to 10 fps while the character renderer runs at up to 30 fps. If segmentation is unavailable, the effect falls back to the full frame.
 
@@ -48,9 +50,9 @@ Choose **View → ASCII Colors** or **right-click → ASCII Colors**, or press *
 | Amber | Warm amber phosphor |
 | Monochrome | Silver → white |
 
-Choosing a scheme switches to ASCII immediately. The selected scheme is remembered across launches; **Reference** restores the original approved colors. All schemes preserve the same glyphs, shading, silhouette, charcoal background, and glow.
+Choosing a scheme switches to ASCII immediately. The selected scheme is remembered across launches; **Reference** restores the original approved colors. All schemes preserve the same glyphs, shading, silhouette, black background, and glow. Color changes apply live without restarting or hiding the panel; Escape does not close Mirror.
 
-Run the camera-free ASCII rendering smoke test with `bash scripts/test-ascii.sh`.
+Run the camera-free ASCII rendering smoke test with `bash scripts/test-ascii.sh`. Run `bash scripts/test-ui.sh` to check menu actions, saved colors, and floating-panel lifecycle without camera access.
 
 ## VHS effect
 
