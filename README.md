@@ -26,7 +26,9 @@ No workspace-change hook or floating rule is needed. Remove any older Mirror `ex
 
 ## ASCII effect
 
-Enabled by default: your live, mirrored camera becomes a real character grid, with mint-green monospaced text on a near-black background. Brightness selects characters from ` .:-=+*#%@`; no camera pixels are drawn underneath. Up to 120 columns and aspect-correct character cells preserve the shape of your face.
+Enabled by default: your live, mirrored camera becomes a real character grid, with glowing mint-green monospaced text on a near-black background. Brightness selects characters from ` .:-=+*#%@`; no camera pixels are drawn underneath. Up to 120 columns and aspect-correct character cells preserve the shape of your face.
+
+Depth comes from local-contrast enhancement, smoothly adapting exposure, and 16 ink-brightness levels: dark eye sockets and shadows recede while cheeks and highlights brighten. This is lighting-based visual depth, not a sensor-derived 3D depth map. Two-scale phosphor bloom adds tight halos and soft light spill while retaining sharp, bold character cores.
 
 Use **Command–Shift–A** to toggle ASCII, **Command–E** to switch to VHS, or **Command–0** for the clean camera. All three are also available in **View** and the right-click menu. ASCII is selected again when the app reopens.
 

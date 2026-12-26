@@ -32,4 +32,38 @@ for size in [CGSize(width: 1280, height: 720), CGSize(width: 360, height: 240)] 
     let frame = effect.render(input, context: context)
     precondition(frame?.width == Int(size.width) && frame?.height == Int(size.height))
 }
-print("ASCII smoke test passed: glyphs, orientation, dimensions, and opacity.")
+// Bloom must spread light outside the unglowing character strokes.
+guard let unlit = ASCIIEffect().render(input, context: context, glow: false),
+      let unlitData = unlit.dataProvider?.data else { fatalError("Missing unlit frame") }
+let unlitPixels = Array(UnsafeBufferPointer(start: CFDataGetBytePtr(unlitData), count: CFDataGetLength(unlitData)))
+func litPixelCount(_ bytes: [UInt8], rowBytes: Int) -> Int {
+    var count = 0
+    for y in 0..<480 {
+        for x in 0..<640 where bytes[y * rowBytes + x * 4 + 1] > 45 { count += 1 }
+    }
+    return count
+}
+precondition(litPixelCount(pixels, rowBytes: rowBytes) > litPixelCount(unlitPixels, rowBytes: unlit.bytesPerRow),
+             "Glow must create a visible halo, not just rename the effect")
+
+// Four lighting levels must produce distinct, increasing visual shading.
+var shading = black
+for (index, level) in [0.08, 0.3, 0.55, 0.9].enumerated() {
+    let strip = CIImage(color: CIColor(red: level, green: level, blue: level))
+        .cropped(to: CGRect(x: index * 160, y: 0, width: 160, height: 480))
+    shading = strip.composited(over: shading)
+}
+guard let shaded = ASCIIEffect().render(shading, context: context, glow: false),
+      let shadedData = shaded.dataProvider?.data else { fatalError("Missing shaded frame") }
+let shadedPixels = Array(UnsafeBufferPointer(start: CFDataGetBytePtr(shadedData), count: CFDataGetLength(shadedData)))
+let tones: [Double] = (0..<4).map { strip in
+    var sum = 0
+    for y in 40..<440 {
+        for x in (strip * 160 + 20)..<(strip * 160 + 140) {
+            sum += Int(shadedPixels[y * shaded.bytesPerRow + x * 4 + 1])
+        }
+    }
+    return Double(sum) / (400 * 120)
+}
+precondition(zip(tones, tones.dropFirst()).allSatisfy { $0 < $1 }, "Lighting must retain distinct shadows, midtones, and highlights")
+print("ASCII smoke test passed: orientation, dimensions, opacity, tonal depth, and glow halos.")
