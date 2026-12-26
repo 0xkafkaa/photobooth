@@ -24,13 +24,21 @@ Mirror uses a floating, nonactivating macOS panel rather than a managed applicat
 
 No workspace-change hook or floating rule is needed. Remove any older Mirror `exec-on-workspace-change` hook and `on-window-detected` rule, reload AeroSpace, and reopen Mirror after rebuilding.
 
+## ASCII effect
+
+Enabled by default: your live, mirrored camera becomes a real character grid, with mint-green monospaced text on a near-black background. Brightness selects characters from ` .:-=+*#%@`; no camera pixels are drawn underneath. Up to 120 columns and aspect-correct character cells preserve the shape of your face.
+
+Use **Command–Shift–A** to toggle ASCII, **Command–E** to switch to VHS, or **Command–0** for the clean camera. All three are also available in **View** and the right-click menu. ASCII is selected again when the app reopens.
+
+Run the camera-free ASCII rendering smoke test with `bash scripts/test-ascii.sh`.
+
 ## VHS effect
 
-Enabled by default: a worn-tape simulation with reduced signal resolution, horizontally smeared chroma, warm lifted blacks, uneven horizontal sync, animated analog noise, scanlines, bottom-edge head-switching distortion, and occasional rolling tracking faults. A soft, monospaced **PLAY / SP / elapsed counter** display completes the VCR look; it does not indicate recording.
+Available as an alternative: a worn-tape simulation with reduced signal resolution, horizontally smeared chroma, warm lifted blacks, uneven horizontal sync, animated analog noise, scanlines, bottom-edge head-switching distortion, and occasional rolling tracking faults. A soft, monospaced **PLAY / SP / elapsed counter** display completes the VCR look; it does not indicate recording.
 
 Processing stays local using Core Image. The tape signal is processed at up to 640 pixels wide and scaled back to the camera frame size. Late frames are dropped to keep the preview responsive. Capture prefers 720p and filtering is capped at 30 fps.
 
-Toggle with **Command–E**, **View → VHS Effect**, or **right-click → Toggle VHS Effect**. The clean view remains mirrored. The effect resets to enabled when the app reopens.
+Toggle with **Command–E**, **View → VHS Effect**, or **right-click → Toggle VHS Effect**. Selecting VHS replaces ASCII; toggling the selected effect off returns to the clean mirrored view.
 
 Run the camera-free rendering smoke test with `bash scripts/test-vhs.sh`.
 
@@ -40,8 +48,9 @@ Run the camera-free rendering smoke test with `bash scripts/test-vhs.sh`.
 - **Drag an edge** to resize.
 - **Double-click** or **Control–Command–F** to toggle fullscreen.
 - **Esc** to leave fullscreen.
-- **Command–E** to toggle the VHS effect.
-- **Right-click** for fullscreen, VHS, camera settings, and quit.
+- **Command–Shift–A** to toggle ASCII; **Command–E** to toggle VHS.
+- **Command–0** for the clean camera.
+- **Right-click** for fullscreen, effects, camera settings, and quit.
 - **Command–Q** to quit; **Command–H** to hide.
 
 The initial controls hint disappears after four seconds. The macOS camera privacy indicator remains visible as required by the system.

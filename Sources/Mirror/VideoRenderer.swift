@@ -2,17 +2,22 @@ import AVFoundation
 import CoreImage
 import CoreText
 
+enum CameraEffect {
+    case clean, vhs, ascii
+}
+
 /// Filtering stays off the UI thread, with at most one frame awaiting display.
-final class VHSRenderer: NSObject, AVCaptureVideoDataOutputSampleBufferDelegate {
+final class VideoRenderer: NSObject, AVCaptureVideoDataOutputSampleBufferDelegate {
     let queue = DispatchQueue(label: "Mirror.video", qos: .userInitiated)
     var onFrame: ((CGImage) -> Void)?
     // Access only on `queue` after capture has started.
-    var isEnabled = true
+    var mode: CameraEffect = .ascii
     private let context = CIContext(options: [.cacheIntermediates: false])
     private let presentationSlot = DispatchSemaphore(value: 1)
     private var lastFrameTime = -Double.infinity
     private var startTime: Double?
     private let effect = VHSEffect()
+    private let ascii = ASCIIEffect()
 
     func captureOutput(_ output: AVCaptureOutput, didOutput sampleBuffer: CMSampleBuffer, from connection: AVCaptureConnection) {
         let time = CMSampleBufferGetPresentationTimeStamp(sampleBuffer).seconds
@@ -30,8 +35,17 @@ final class VHSRenderer: NSObject, AVCaptureVideoDataOutputSampleBufferDelegate 
             let input = CIImage(cvPixelBuffer: buffer)
             let bounds = input.extent
             let mirrored = input.transformed(by: CGAffineTransform(a: -1, b: 0, c: 0, d: 1, tx: bounds.width, ty: 0))
-            let image = isEnabled ? effect.apply(to: mirrored, time: time - (startTime ?? time)) : mirrored
-            guard let frame = context.createCGImage(image, from: bounds) else {
+            let rendered: CGImage?
+            switch mode {
+            case .ascii:
+                rendered = ascii.render(mirrored, context: context)
+            case .vhs:
+                let image = effect.apply(to: mirrored, time: time - (startTime ?? time))
+                rendered = context.createCGImage(image, from: bounds)
+            case .clean:
+                rendered = context.createCGImage(mirrored, from: bounds)
+            }
+            guard let frame = rendered else {
                 presentationSlot.signal()
                 return
             }

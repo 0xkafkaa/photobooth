@@ -4,11 +4,11 @@ import AVFoundation
 final class Camera: @unchecked Sendable {
     let session = AVCaptureSession()
     private let queue = DispatchQueue(label: "Mirror.camera")
-    private let renderer = VHSRenderer()
+    private let renderer = VideoRenderer()
     private let output = AVCaptureVideoDataOutput()
 
-    func setVHSEnabled(_ enabled: Bool) {
-        renderer.queue.async { self.renderer.isEnabled = enabled }
+    func setEffect(_ effect: CameraEffect) {
+        renderer.queue.async { self.renderer.mode = effect }
     }
 
     func start(onFrame: @escaping (CGImage) -> Void, completion: @escaping (String?) -> Void) {
@@ -157,7 +157,9 @@ final class PreviewView: NSView {
         showHint()
         let menu = NSMenu()
         menu.addItem(withTitle: "Toggle Fullscreen", action: #selector(NSWindow.toggleFullScreen(_:)), keyEquivalent: "")
+        menu.addItem(withTitle: "Toggle ASCII Effect", action: #selector(AppDelegate.toggleASCII(_:)), keyEquivalent: "")
         menu.addItem(withTitle: "Toggle VHS Effect", action: #selector(AppDelegate.toggleVHS(_:)), keyEquivalent: "")
+        menu.addItem(withTitle: "Clean Camera", action: #selector(AppDelegate.showClean(_:)), keyEquivalent: "")
         menu.addItem(withTitle: "Camera Privacy Settings…", action: #selector(AppDelegate.openCameraSettings), keyEquivalent: "")
         menu.addItem(.separator())
         menu.addItem(withTitle: "Quit Mirror", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
@@ -184,8 +186,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private let camera = Camera()
     private var window: CameraWindow!
     private var observers: [NSObjectProtocol] = []
-    private var vhsEnabled = true
+    private var effect: CameraEffect = .ascii
+    private var asciiMenuItem: NSMenuItem?
     private var vhsMenuItem: NSMenuItem?
+    private var cleanMenuItem: NSMenuItem?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         makeMenu()
@@ -245,18 +249,40 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let fullscreen = NSMenuItem(title: "Toggle Fullscreen", action: #selector(NSWindow.toggleFullScreen(_:)), keyEquivalent: "f")
         fullscreen.keyEquivalentModifierMask = [.command, .control]
         viewMenu.addItem(fullscreen)
+        viewMenu.addItem(.separator())
+        let ascii = NSMenuItem(title: "ASCII Effect", action: #selector(toggleASCII(_:)), keyEquivalent: "a")
+        ascii.keyEquivalentModifierMask = [.command, .shift]
+        ascii.state = .on
+        viewMenu.addItem(ascii)
+        asciiMenuItem = ascii
         let vhs = NSMenuItem(title: "VHS Effect", action: #selector(toggleVHS(_:)), keyEquivalent: "e")
-        vhs.state = .on
         viewMenu.addItem(vhs)
         vhsMenuItem = vhs
+        let clean = NSMenuItem(title: "Clean Camera", action: #selector(showClean(_:)), keyEquivalent: "0")
+        viewMenu.addItem(clean)
+        cleanMenuItem = clean
         viewItem.submenu = viewMenu
         NSApp.mainMenu = main
     }
 
+    private func selectEffect(_ selected: CameraEffect) {
+        effect = selected
+        asciiMenuItem?.state = effect == .ascii ? .on : .off
+        vhsMenuItem?.state = effect == .vhs ? .on : .off
+        cleanMenuItem?.state = effect == .clean ? .on : .off
+        camera.setEffect(effect)
+    }
+
+    @objc func toggleASCII(_ sender: Any?) {
+        selectEffect(effect == .ascii ? .clean : .ascii)
+    }
+
     @objc func toggleVHS(_ sender: Any?) {
-        vhsEnabled.toggle()
-        vhsMenuItem?.state = vhsEnabled ? .on : .off
-        camera.setVHSEnabled(vhsEnabled)
+        selectEffect(effect == .vhs ? .clean : .vhs)
+    }
+
+    @objc func showClean(_ sender: Any?) {
+        selectEffect(.clean)
     }
 
     @objc func openCameraSettings() {
