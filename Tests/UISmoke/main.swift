@@ -38,4 +38,23 @@ precondition((restored.items.first { $0.state == .on }?.representedObject as? St
 let cycle = delegate.makeColorSchemeMenu().items.last!
 precondition(app.sendAction(cycle.action!, to: cycle.target, from: cycle))
 precondition(preferences.string(forKey: "asciiColorScheme") == ASCIIColorScheme.reference.rawValue)
-print("UI smoke test passed: live menu actions, cycling, preferences, panel Escape, and no last-window termination.")
+let portrait = delegate.makePortraitMenuItem()
+precondition(portrait.state == .on, "Portrait framing starts enabled")
+precondition(app.sendAction(portrait.action!, to: portrait.target, from: portrait))
+precondition(preferences.bool(forKey: "portraitFraming") == false)
+precondition(AppDelegate(preferences: preferences).makePortraitMenuItem().state == .off)
+precondition(app.sendAction(portrait.action!, to: portrait.target, from: portrait))
+precondition(delegate.makePortraitMenuItem().state == .on)
+
+let preview = PreviewView()
+var viewport = CGSize.zero
+preview.onResize = { size, _ in viewport = size }
+preview.setFrameSize(CGSize(width: 360, height: 300))
+preview.needsLayout = true
+preview.layoutSubtreeIfNeeded()
+precondition(viewport == CGSize(width: 360, height: 300), "View must report its actual size to the renderer")
+preview.setFrameSize(CGSize(width: 960, height: 600))
+preview.needsLayout = true
+preview.layoutSubtreeIfNeeded()
+precondition(viewport == CGSize(width: 960, height: 600))
+print("UI smoke test passed: live menus, preferences, panel lifecycle, portrait toggle, and viewport resize.")

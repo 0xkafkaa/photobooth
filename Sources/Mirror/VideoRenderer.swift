@@ -19,6 +19,20 @@ final class VideoRenderer: NSObject, AVCaptureVideoDataOutputSampleBufferDelegat
     private let effect = VHSEffect()
     private let ascii = ASCIIEffect()
     private let subject = SubjectIsolation()
+    private let portrait = PortraitFramer()
+    private var viewport = CGSize(width: 960, height: 600)
+    private var backingScale: CGFloat = 2
+
+    func setViewport(size: CGSize, scale: CGFloat) {
+        guard size.width.isFinite, size.height.isFinite, size.width > 0, size.height > 0,
+              scale.isFinite, scale > 0 else { return }
+        viewport = size
+        backingScale = scale
+    }
+
+    func setPortraitEnabled(_ enabled: Bool) {
+        portrait.setEnabled(enabled)
+    }
 
     // Called on `queue`, just like all other renderer mutations.
     func setColorScheme(_ scheme: ASCIIColorScheme) {
@@ -44,8 +58,19 @@ final class VideoRenderer: NSObject, AVCaptureVideoDataOutputSampleBufferDelegat
             let rendered: CGImage?
             switch mode {
             case .ascii:
-                let isolated = subject.apply(to: mirrored, time: time - (startTime ?? time))
-                rendered = ascii.render(isolated, context: context)
+                let elapsed = time - (startTime ?? time)
+                let crop = portrait.crop(for: mirrored, viewport: viewport, time: elapsed)
+                let isolated = subject.apply(to: mirrored, time: elapsed)
+                let size = PortraitFramer.outputSize(viewport: viewport, backingScale: backingScale)
+                let scaleY = size.height / crop.height
+                let framed = isolated.cropped(to: crop)
+                    .transformed(by: CGAffineTransform(translationX: -crop.minX, y: -crop.minY))
+                    .applyingFilter("CILanczosScaleTransform", parameters: [
+                        kCIInputScaleKey: scaleY,
+                        kCIInputAspectRatioKey: (size.width / crop.width) / scaleY
+                    ])
+                    .cropped(to: CGRect(origin: .zero, size: size))
+                rendered = ascii.render(framed, context: context, displaySize: viewport)
             case .vhs:
                 let image = effect.apply(to: mirrored, time: time - (startTime ?? time))
                 rendered = context.createCGImage(image, from: bounds)

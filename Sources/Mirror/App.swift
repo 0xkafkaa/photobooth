@@ -15,6 +15,14 @@ final class Camera: @unchecked Sendable {
         renderer.queue.async { self.renderer.setColorScheme(scheme) }
     }
 
+    func setViewport(size: CGSize, scale: CGFloat) {
+        renderer.queue.async { self.renderer.setViewport(size: size, scale: scale) }
+    }
+
+    func setPortraitEnabled(_ enabled: Bool) {
+        renderer.queue.async { self.renderer.setPortraitEnabled(enabled) }
+    }
+
     func start(onFrame: @escaping (CGImage) -> Void, completion: @escaping (String?) -> Void) {
         renderer.onFrame = onFrame
         switch AVCaptureDevice.authorizationStatus(for: .video) {
@@ -79,6 +87,9 @@ final class PreviewView: NSView {
     private let message = NSTextField(wrappingLabelWithString: "Waiting for camera…")
     private let hint = NSTextField(labelWithString: "Drag to move · Double-click for fullscreen · ⌘Q to quit")
     private var hintTimer: Timer?
+    var onResize: ((CGSize, CGFloat) -> Void)?
+    private var lastSize = CGSize.zero
+    private var lastScale: CGFloat = 0
 
     init() {
         super.init(frame: .zero)
@@ -127,6 +138,26 @@ final class PreviewView: NSView {
         layer?.cornerRadius = window?.styleMask.contains(.fullScreen) == true ? 0 : 12
         preview.frame = bounds
         CATransaction.commit()
+        reportViewport()
+    }
+
+    override func viewDidMoveToWindow() {
+        super.viewDidMoveToWindow()
+        reportViewport()
+    }
+
+    override func viewDidChangeBackingProperties() {
+        super.viewDidChangeBackingProperties()
+        reportViewport()
+    }
+
+    private func reportViewport() {
+        let scale = window?.backingScaleFactor ?? 1
+        guard bounds.width > 0, bounds.height > 0,
+              bounds.size != lastSize || scale != lastScale else { return }
+        lastSize = bounds.size
+        lastScale = scale
+        onResize?(bounds.size, scale)
     }
 
     func display(_ image: CGImage) {
@@ -168,6 +199,7 @@ final class PreviewView: NSView {
             let colors = NSMenuItem(title: "ASCII Colors", action: nil, keyEquivalent: "")
             colors.submenu = delegate.makeColorSchemeMenu()
             menu.addItem(colors)
+            menu.addItem(delegate.makePortraitMenuItem())
         }
         menu.addItem(withTitle: "Camera Privacy Settings…", action: #selector(AppDelegate.openCameraSettings), keyEquivalent: "")
         menu.addItem(.separator())
@@ -208,16 +240,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private let preferences: UserDefaults
     private var colorScheme: ASCIIColorScheme
     private var colorSchemeMenu: NSMenu?
+    private var portraitEnabled: Bool
+    private var portraitMenuItem: NSMenuItem?
 
     init(preferences: UserDefaults = .standard) {
         self.preferences = preferences
         colorScheme = ASCIIColorScheme(rawValue: preferences.string(forKey: "asciiColorScheme") ?? "") ?? .reference
+        portraitEnabled = preferences.object(forKey: "portraitFraming") as? Bool ?? true
         super.init()
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         makeMenu()
         camera.setColorScheme(colorScheme)
+        camera.setPortraitEnabled(portraitEnabled)
         window = CameraWindow(
             contentRect: NSRect(x: 0, y: 0, width: 960, height: 600),
             styleMask: [.borderless, .resizable, .nonactivatingPanel],
@@ -235,6 +271,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         window.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
         window.isReleasedWhenClosed = false
         let preview = PreviewView()
+        preview.onResize = { [weak self] size, scale in
+            self?.camera.setViewport(size: size, scale: scale)
+        }
         window.contentView = preview
         window.center()
         window.makeKeyAndOrderFront(nil)
@@ -291,8 +330,28 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         colors.submenu = schemes
         colorSchemeMenu = schemes
         viewMenu.addItem(colors)
+        let portrait = makePortraitMenuItem()
+        portraitMenuItem = portrait
+        viewMenu.addItem(portrait)
         viewItem.submenu = viewMenu
         NSApp.mainMenu = main
+    }
+
+    func makePortraitMenuItem() -> NSMenuItem {
+        let item = NSMenuItem(title: "Portrait Framing", action: #selector(togglePortrait(_:)), keyEquivalent: "p")
+        item.keyEquivalentModifierMask = [.command, .shift]
+        item.target = self
+        item.state = portraitEnabled ? .on : .off
+        return item
+    }
+
+    @objc func togglePortrait(_ sender: Any?) {
+        portraitEnabled.toggle()
+        preferences.set(portraitEnabled, forKey: "portraitFraming")
+        portraitMenuItem?.state = portraitEnabled ? .on : .off
+        camera.setPortraitEnabled(portraitEnabled)
+        selectEffect(.ascii)
+        DispatchQueue.main.async { [weak self] in self?.window?.orderFrontRegardless() }
     }
 
     func makeColorSchemeMenu() -> NSMenu {
