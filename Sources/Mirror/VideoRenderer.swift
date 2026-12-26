@@ -18,6 +18,7 @@ final class VideoRenderer: NSObject, AVCaptureVideoDataOutputSampleBufferDelegat
     private var startTime: Double?
     private let effect = VHSEffect()
     private let ascii = ASCIIEffect()
+    private let subject = SubjectIsolation()
 
     func captureOutput(_ output: AVCaptureOutput, didOutput sampleBuffer: CMSampleBuffer, from connection: AVCaptureConnection) {
         let time = CMSampleBufferGetPresentationTimeStamp(sampleBuffer).seconds
@@ -38,7 +39,8 @@ final class VideoRenderer: NSObject, AVCaptureVideoDataOutputSampleBufferDelegat
             let rendered: CGImage?
             switch mode {
             case .ascii:
-                rendered = ascii.render(mirrored, context: context)
+                let isolated = subject.apply(to: mirrored, time: time - (startTime ?? time))
+                rendered = ascii.render(isolated, context: context)
             case .vhs:
                 let image = effect.apply(to: mirrored, time: time - (startTime ?? time))
                 rendered = context.createCGImage(image, from: bounds)

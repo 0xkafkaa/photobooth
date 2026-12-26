@@ -26,9 +26,11 @@ No workspace-change hook or floating rule is needed. Remove any older Mirror `ex
 
 ## ASCII effect
 
-Enabled by default: your live, mirrored camera becomes a real character grid, with glowing mint-green monospaced text on a near-black background. Brightness selects characters from ` .:-=+*#%@`; no camera pixels are drawn underneath. Up to 120 columns and aspect-correct character cells preserve the shape of your face.
+Enabled by default: a glowing ASCII portrait styled after [`reference.png`](reference.png). Small, spaced `0`/`$` glyphs form a staggered grid on charcoal, with teal/green shadows, yellow highlights, and warm pink hot spots. Up to 128 columns and tighter row spacing give the silhouette finer detail. No camera pixels are drawn underneath the text.
 
-Depth comes from local-contrast enhancement, smoothly adapting exposure, and 16 ink-brightness levels: dark eye sockets and shadows recede while cheeks and highlights brighten. This is lighting-based visual depth, not a sensor-derived 3D depth map. Two-scale phosphor bloom adds tight halos and soft light spill while retaining sharp, bold character cores.
+Vision person segmentation removes the room behind you, locally on your Mac. Its mask updates at up to 10 fps while the character renderer runs at up to 30 fps. If segmentation is unavailable, the effect falls back to the full frame.
+
+Depth comes from local contrast, subject-only exposure metering, and a 48-step heat palette. This is lighting-based visual depth, not a sensor-derived 3D depth map. Slightly softened glyph cores, tight halos, and broad color spill reproduce the reference's diffuse glow.
 
 Use **Command–Shift–A** to toggle ASCII, **Command–E** to switch to VHS, or **Command–0** for the clean camera. All three are also available in **View** and the right-click menu. ASCII is selected again when the app reopens.
 

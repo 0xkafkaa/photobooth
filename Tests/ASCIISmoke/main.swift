@@ -46,9 +46,10 @@ func litPixelCount(_ bytes: [UInt8], rowBytes: Int) -> Int {
 precondition(litPixelCount(pixels, rowBytes: rowBytes) > litPixelCount(unlitPixels, rowBytes: unlit.bytesPerRow),
              "Glow must create a visible halo, not just rename the effect")
 
-// Four lighting levels must produce distinct, increasing visual shading.
+// The reference's heat palette has green midtones, yellow light, and pink
+// hot spots; pink deliberately has less green than yellow.
 var shading = black
-for (index, level) in [0.08, 0.3, 0.55, 0.9].enumerated() {
+for (index, level) in [0.08, 0.3, 0.65, 0.9].enumerated() {
     let strip = CIImage(color: CIColor(red: level, green: level, blue: level))
         .cropped(to: CGRect(x: index * 160, y: 0, width: 160, height: 480))
     shading = strip.composited(over: shading)
@@ -56,14 +57,16 @@ for (index, level) in [0.08, 0.3, 0.55, 0.9].enumerated() {
 guard let shaded = ASCIIEffect().render(shading, context: context, glow: false),
       let shadedData = shaded.dataProvider?.data else { fatalError("Missing shaded frame") }
 let shadedPixels = Array(UnsafeBufferPointer(start: CFDataGetBytePtr(shadedData), count: CFDataGetLength(shadedData)))
-let tones: [Double] = (0..<4).map { strip in
-    var sum = 0
+let tones: [[Double]] = (0..<4).map { strip in
+    var sums = [0, 0, 0]
     for y in 40..<440 {
         for x in (strip * 160 + 20)..<(strip * 160 + 140) {
-            sum += Int(shadedPixels[y * shaded.bytesPerRow + x * 4 + 1])
+            for channel in 0..<3 { sums[channel] += Int(shadedPixels[y * shaded.bytesPerRow + x * 4 + channel]) }
         }
     }
-    return Double(sum) / (400 * 120)
+    return sums.map { Double($0) / (400 * 120) }
 }
-precondition(zip(tones, tones.dropFirst()).allSatisfy { $0 < $1 }, "Lighting must retain distinct shadows, midtones, and highlights")
-print("ASCII smoke test passed: orientation, dimensions, opacity, tonal depth, and glow halos.")
+precondition(tones[1][1] > tones[1][0] * 1.1, "Midtones must be green")
+precondition(tones[2][0] > tones[1][0] + 5 && tones[2][1] > tones[2][0] * 0.9, "Highlights must be yellow")
+precondition(tones[3][0] > tones[3][1] * 1.1 && tones[3][2] > tones[3][1] * 1.05, "Hot spots must be pink")
+print("ASCII smoke test passed: orientation, dimensions, opacity, green/yellow/pink shading, and glow halos.")
