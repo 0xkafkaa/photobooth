@@ -36,13 +36,22 @@ Depth comes from local contrast, subject-only exposure metering, and a 48-step h
 
 Use **Command–Shift–A** to toggle ASCII, **Command–E** to switch to VHS, or **Command–0** for the clean camera. All three are also available in **View** and the right-click menu. ASCII is selected again when the app reopens.
 
+### Character styles
+
+Choose **View → Characters** or **right-click → Characters**, or press **Command–Shift–G** to switch:
+
+- **Symbols** — the existing `0`/`$` style (default).
+- **Chinese** — a curated light-to-dense ramp: `一 二 十 工 王 木 林 森`. These characters provide visual texture, not words or sentences.
+
+Chinese uses a CJK font, full-width spaces, square-ish cells, and slightly larger character spacing to keep intricate strokes legible. Colors, glow, background removal, and automatic framing remain unchanged. Switching is live and your choice is remembered across launches; choose Symbols to restore the previous appearance.
+
 ### Portrait framing and readable characters
 
 Portrait framing starts enabled. Local face detection gently crops to your face and shoulders, leaving headroom and placing the face above center. Motion is smoothed with a small dead zone; brief missed detections keep the framing steady, and a longer absence eases back to the full view. Zoom is limited to 2.5× and the crop stays inside the camera image. With multiple faces, the largest detected face is used.
 
 Use **Command–Shift–P**, **View → Portrait Framing**, or the right-click menu to compare with the wider view. The setting is remembered. Framing applies only to ASCII; VHS and the clean camera stay unchanged.
 
-The grid adapts to the window's logical width, targeting roughly nine points per cell (up to 128 columns). A small window uses fewer, larger characters instead of shrinking an HD-sized grid into unreadable dots. Retina displays improve raster sharpness without doubling character density. The framed image matches the window aspect ratio, so the preview doesn't crop the portrait a second time.
+The grid adapts to the window's logical width, targeting roughly nine points per Symbols cell or twelve per Chinese cell (up to 128 columns). A small window uses fewer, larger characters instead of shrinking an HD-sized grid into unreadable dots. Retina displays improve raster sharpness without doubling character density. The framed image matches the window aspect ratio, so the preview doesn't crop the portrait a second time.
 
 Run `bash scripts/test-portrait.sh` to test crop geometry, smoothing, face-loss behavior, aspect changes, and output sizing without camera access.
 
@@ -84,6 +93,7 @@ Run the camera-free rendering smoke test with `bash scripts/test-vhs.sh`.
 - **Command–0** for the clean camera.
 - **Command–Shift–C** to cycle ASCII color schemes.
 - **Command–Shift–P** to toggle portrait framing.
+- **Command–Shift–G** to switch Symbols / Chinese characters.
 - **Right-click** for fullscreen, effects, camera settings, and quit.
 - **Command–Q** to quit; **Command–H** to hide.
 

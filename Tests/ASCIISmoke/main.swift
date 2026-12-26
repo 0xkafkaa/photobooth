@@ -1,5 +1,6 @@
 import Foundation
 import CoreImage
+import CoreText
 
 let context = CIContext()
 let effect = ASCIIEffect()
@@ -118,4 +119,39 @@ let smallGrid = ASCIIEffect().render(shading, context: context, displaySize: CGS
 let largeGrid = ASCIIEffect().render(shading, context: context, displaySize: CGSize(width: 960, height: 640))!
 precondition(smallGrid.width == largeGrid.width && smallGrid.height == largeGrid.height)
 precondition((smallGrid.dataProvider!.data! as Data) != (largeGrid.dataProvider!.data! as Data), "Resize must actually change the rendered grid")
-print("ASCII smoke test passed: orientation, background, shading, glow, color schemes, and window-adaptive grid.")
+// Chinese glyphs must exist in the actual selected font and fill a uniform
+// full-width grid, rather than relying on proportional fallback positioning.
+let style = CharacterStyle.chinese
+precondition(style.ramp.allSatisfy { String($0).utf16.count == 1 }, "UTF-16 attribute ranges must match cells")
+let font = style.font(cellWidth: 12)
+let characters = Array(String(style.ramp).utf16)
+var glyphs = [CGGlyph](repeating: 0, count: characters.count)
+precondition(CTFontGetGlyphsForCharacters(font, characters, &glyphs, characters.count), "Chinese font must support the complete ramp")
+precondition(glyphs.allSatisfy { $0 != 0 }, "Never draw missing-glyph boxes")
+let attributes: [NSAttributedString.Key: Any] = [
+    NSAttributedString.Key(kCTFontAttributeName as String): font,
+    NSAttributedString.Key(kCTKernAttributeName as String): style.kerning(cellWidth: 12)
+]
+let line = CTLineCreateWithAttributedString(NSAttributedString(string: String(repeating: "森", count: 40), attributes: attributes))
+let advance = CTLineGetTypographicBounds(line, nil, nil, nil)
+precondition(abs(advance - 40 * 12) < 12, "Full-width glyphs must not drift across the row")
+precondition(ASCIIEffect.columnCount(imageWidth: 1280, displayWidth: 360, style: .chinese) < smallColumns,
+             "Intricate Chinese strokes need slightly larger cells")
+let chinese = ASCIIEffect(characterStyle: .chinese)
+let chineseFrame = chinese.render(shading, context: context)!
+precondition(chineseFrame.width == 640 && chineseFrame.height == 480)
+let matchingSymbols = ASCIIEffect().render(shading, context: context)!
+precondition((chineseFrame.dataProvider!.data! as Data) != (matchingSymbols.dataProvider!.data! as Data))
+let chineseBlack = chinese.render(black, context: context)!
+let blackData = chineseBlack.dataProvider!.data!
+let blackBytes = Array(UnsafeBufferPointer(start: CFDataGetBytePtr(blackData), count: CFDataGetLength(blackData)))
+precondition(blackBytes.enumerated().allSatisfy { $0.offset % 4 == 3 ? $0.element == 255 : $0.element == 0 },
+             "Full-width spaces must leave the background black")
+let reversible = ASCIIEffect()
+let symbols = reversible.render(shading, context: context, glow: false)!
+reversible.setCharacterStyle(.chinese)
+_ = reversible.render(shading, context: context, glow: false)
+reversible.setCharacterStyle(.symbols)
+let symbolsAgain = reversible.render(shading, context: context, glow: false)!
+precondition((symbols.dataProvider!.data! as Data) == (symbolsAgain.dataProvider!.data! as Data), "Switching back must preserve the original look")
+print("ASCII smoke test passed: existing effects, Chinese glyph coverage, full-width layout, black background, and style switching.")

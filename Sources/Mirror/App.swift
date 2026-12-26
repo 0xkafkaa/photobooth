@@ -15,6 +15,10 @@ final class Camera: @unchecked Sendable {
         renderer.queue.async { self.renderer.setColorScheme(scheme) }
     }
 
+    func setCharacterStyle(_ style: CharacterStyle) {
+        renderer.queue.async { self.renderer.setCharacterStyle(style) }
+    }
+
     func setViewport(size: CGSize, scale: CGFloat) {
         renderer.queue.async { self.renderer.setViewport(size: size, scale: scale) }
     }
@@ -199,6 +203,9 @@ final class PreviewView: NSView {
             let colors = NSMenuItem(title: "ASCII Colors", action: nil, keyEquivalent: "")
             colors.submenu = delegate.makeColorSchemeMenu()
             menu.addItem(colors)
+            let characters = NSMenuItem(title: "Characters", action: nil, keyEquivalent: "")
+            characters.submenu = delegate.makeCharacterStyleMenu()
+            menu.addItem(characters)
             menu.addItem(delegate.makePortraitMenuItem())
         }
         menu.addItem(withTitle: "Camera Privacy Settings…", action: #selector(AppDelegate.openCameraSettings), keyEquivalent: "")
@@ -242,11 +249,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var colorSchemeMenu: NSMenu?
     private var portraitEnabled: Bool
     private var portraitMenuItem: NSMenuItem?
+    private var characterStyle: CharacterStyle
+    private var characterStyleMenu: NSMenu?
 
     init(preferences: UserDefaults = .standard) {
         self.preferences = preferences
         colorScheme = ASCIIColorScheme(rawValue: preferences.string(forKey: "asciiColorScheme") ?? "") ?? .reference
         portraitEnabled = preferences.object(forKey: "portraitFraming") as? Bool ?? true
+        characterStyle = CharacterStyle(rawValue: preferences.string(forKey: "characterStyle") ?? "") ?? .symbols
         super.init()
     }
 
@@ -254,6 +264,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         makeMenu()
         camera.setColorScheme(colorScheme)
         camera.setPortraitEnabled(portraitEnabled)
+        camera.setCharacterStyle(characterStyle)
         window = CameraWindow(
             contentRect: NSRect(x: 0, y: 0, width: 960, height: 600),
             styleMask: [.borderless, .resizable, .nonactivatingPanel],
@@ -330,11 +341,53 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         colors.submenu = schemes
         colorSchemeMenu = schemes
         viewMenu.addItem(colors)
+        let characters = NSMenuItem(title: "Characters", action: nil, keyEquivalent: "")
+        let styles = makeCharacterStyleMenu()
+        characters.submenu = styles
+        characterStyleMenu = styles
+        viewMenu.addItem(characters)
         let portrait = makePortraitMenuItem()
         portraitMenuItem = portrait
         viewMenu.addItem(portrait)
         viewItem.submenu = viewMenu
         NSApp.mainMenu = main
+    }
+
+    func makeCharacterStyleMenu() -> NSMenu {
+        let menu = NSMenu(title: "Characters")
+        for style in CharacterStyle.allCases {
+            let item = NSMenuItem(title: style.title, action: #selector(chooseCharacterStyle(_:)), keyEquivalent: "")
+            item.target = self
+            item.representedObject = style.rawValue
+            item.state = style == characterStyle ? .on : .off
+            menu.addItem(item)
+        }
+        menu.addItem(.separator())
+        let cycle = NSMenuItem(title: "Next Character Style", action: #selector(cycleCharacterStyle(_:)), keyEquivalent: "g")
+        cycle.keyEquivalentModifierMask = [.command, .shift]
+        cycle.target = self
+        menu.addItem(cycle)
+        return menu
+    }
+
+    private func selectCharacterStyle(_ style: CharacterStyle) {
+        characterStyle = style
+        preferences.set(style.rawValue, forKey: "characterStyle")
+        for item in characterStyleMenu?.items ?? [] {
+            if let value = item.representedObject as? String { item.state = value == style.rawValue ? .on : .off }
+        }
+        camera.setCharacterStyle(style)
+        selectEffect(.ascii)
+        DispatchQueue.main.async { [weak self] in self?.window?.orderFrontRegardless() }
+    }
+
+    @objc func chooseCharacterStyle(_ sender: NSMenuItem) {
+        guard let value = sender.representedObject as? String, let style = CharacterStyle(rawValue: value) else { return }
+        selectCharacterStyle(style)
+    }
+
+    @objc func cycleCharacterStyle(_ sender: Any?) {
+        selectCharacterStyle(characterStyle.next)
     }
 
     func makePortraitMenuItem() -> NSMenuItem {

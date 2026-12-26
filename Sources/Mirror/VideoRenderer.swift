@@ -34,6 +34,10 @@ final class VideoRenderer: NSObject, AVCaptureVideoDataOutputSampleBufferDelegat
         portrait.setEnabled(enabled)
     }
 
+    func setCharacterStyle(_ style: CharacterStyle) {
+        ascii.setCharacterStyle(style)
+    }
+
     // Called on `queue`, just like all other renderer mutations.
     func setColorScheme(_ scheme: ASCIIColorScheme) {
         ascii.setColorScheme(scheme)

@@ -4,13 +4,18 @@ import CoreText
 /// Samples actual camera luminance into a character grid, then draws only text.
 /// No camera pixels are composited underneath the glyphs.
 final class ASCIIEffect {
-    private let ramp = Array("  .:1100000$$$$")
+    private var characterStyle: CharacterStyle
     private let colorSpace = CGColorSpaceCreateDeviceRGB()
     private var exposure: (black: Double, white: Double)?
     private var palette: [CGColor]
 
-    init(colorScheme: ASCIIColorScheme = .reference) {
+    init(colorScheme: ASCIIColorScheme = .reference, characterStyle: CharacterStyle = .symbols) {
         palette = colorScheme.colors
+        self.characterStyle = characterStyle
+    }
+
+    func setCharacterStyle(_ style: CharacterStyle) {
+        characterStyle = style
     }
 
     // Called on the rendering queue. Keep exposure stable during color changes.
@@ -18,18 +23,19 @@ final class ASCIIEffect {
         palette = scheme.colors
     }
 
-    static func columnCount(imageWidth: Int, displayWidth: CGFloat) -> Int {
-        // About nine logical points per cell, independent of Retina scale.
-        min(128, max(1, min(imageWidth / 4, Int(displayWidth / 9))))
+    static func columnCount(imageWidth: Int, displayWidth: CGFloat, style: CharacterStyle = .symbols) -> Int {
+        // Give intricate full-width glyphs more room without changing Symbols.
+        min(128, max(1, min(imageWidth / 4, Int(displayWidth / style.cellPoints))))
     }
 
     func render(_ input: CIImage, context: CIContext, glow: Bool = true, displaySize: CGSize? = nil) -> CGImage? {
         let width = Int(input.extent.width)
         let height = Int(input.extent.height)
         guard width > 0, height > 0 else { return nil }
-        let columns = Self.columnCount(imageWidth: width, displayWidth: displaySize?.width ?? CGFloat(width))
+        let ramp = characterStyle.ramp
+        let columns = Self.columnCount(imageWidth: width, displayWidth: displaySize?.width ?? CGFloat(width), style: characterStyle)
         let cellWidth = CGFloat(width) / CGFloat(columns)
-        let rows = max(1, Int(CGFloat(height) / (cellWidth * 1.42)))
+        let rows = max(1, Int(CGFloat(height) / (cellWidth * characterStyle.rowAspect)))
         let cellHeight = CGFloat(height) / CGFloat(rows)
         let sampleBounds = CGRect(x: 0, y: 0, width: columns, height: rows)
         let sampled = input.transformed(by: CGAffineTransform(translationX: -input.extent.minX, y: -input.extent.minY))
@@ -67,10 +73,10 @@ final class ASCIIEffect {
                                      bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return nil }
         canvas.setFillColor(CGColor(gray: 0, alpha: 1))
         canvas.fill(CGRect(x: 0, y: 0, width: width, height: height))
-        let font = CTFontCreateWithName("Menlo-Regular" as CFString, cellWidth * 0.76 / 0.60205, nil)
+        let font = characterStyle.font(cellWidth: cellWidth)
         let attributes: [NSAttributedString.Key: Any] = [
             NSAttributedString.Key(kCTFontAttributeName as String): font,
-            NSAttributedString.Key(kCTKernAttributeName as String): cellWidth * 0.24,
+            NSAttributedString.Key(kCTKernAttributeName as String): characterStyle.kerning(cellWidth: cellWidth),
             NSAttributedString.Key(kCTForegroundColorAttributeName as String): palette[0]
         ]
         let baseline = (cellHeight - CTFontGetAscent(font) - CTFontGetDescent(font)) / 2 + CTFontGetDescent(font)

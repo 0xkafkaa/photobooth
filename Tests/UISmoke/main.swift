@@ -57,4 +57,19 @@ preview.setFrameSize(CGSize(width: 960, height: 600))
 preview.needsLayout = true
 preview.layoutSubtreeIfNeeded()
 precondition(viewport == CGSize(width: 960, height: 600))
-print("UI smoke test passed: live menus, preferences, panel lifecycle, portrait toggle, and viewport resize.")
+precondition(delegate.makeCharacterStyleMenu().items.first?.state == .on, "Keep Symbols as the default")
+for style in CharacterStyle.allCases.reversed() {
+    let menu = delegate.makeCharacterStyleMenu()
+    let item = menu.items.first { ($0.representedObject as? String) == style.rawValue }!
+    precondition(app.sendAction(item.action!, to: item.target, from: item))
+    precondition(preferences.string(forKey: "characterStyle") == style.rawValue)
+    let selected = delegate.makeCharacterStyleMenu().items.filter { $0.state == .on }
+    precondition(selected.count == 1 && (selected[0].representedObject as? String) == style.rawValue)
+    let restored = AppDelegate(preferences: preferences).makeCharacterStyleMenu()
+    precondition((restored.items.first { $0.state == .on }?.representedObject as? String) == style.rawValue)
+    precondition(!delegate.applicationShouldTerminateAfterLastWindowClosed(app))
+}
+let nextStyle = delegate.makeCharacterStyleMenu().items.last!
+precondition(app.sendAction(nextStyle.action!, to: nextStyle.target, from: nextStyle))
+precondition(preferences.string(forKey: "characterStyle") == CharacterStyle.chinese.rawValue)
+print("UI smoke test passed: existing menus, panel lifecycle, character-style selection, persistence, and cycling.")
