@@ -65,6 +65,8 @@ final class PreviewView: NSView {
         super.init(frame: .zero)
         wantsLayer = true
         layer?.backgroundColor = NSColor.black.cgColor
+        layer?.cornerCurve = .continuous
+        layer?.masksToBounds = true
         preview.videoGravity = .resizeAspectFill
         layer?.addSublayer(preview)
 
@@ -101,6 +103,9 @@ final class PreviewView: NSView {
         super.layout()
         CATransaction.begin()
         CATransaction.setDisableActions(true)
+        // Match the restrained rounding of standard macOS windows; fullscreen
+        // stays edge-to-edge without transparent corners.
+        layer?.cornerRadius = window?.styleMask.contains(.fullScreen) == true ? 0 : 12
         preview.frame = bounds
         CATransaction.commit()
     }
@@ -170,7 +175,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             defer: false
         )
         window.title = "Mirror"
-        window.backgroundColor = .black
+        window.isOpaque = false
+        window.backgroundColor = .clear
         window.hasShadow = false
         window.level = .floating
         window.hidesOnDeactivate = false
