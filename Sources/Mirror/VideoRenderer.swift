@@ -70,10 +70,7 @@ final class VideoRenderer: NSObject, AVCaptureVideoDataOutputSampleBufferDelegat
                         kCIInputAspectRatioKey: (size.width / crop.width) / scaleY
                     ])
                     .cropped(to: CGRect(origin: .zero, size: size))
-                // Keep the pre-portrait camera grid density. Cropping follows
-                // the face, but a small window no longer makes chunky glyphs.
-                let columns = ASCIIEffect.columnCount(imageWidth: Int(bounds.width))
-                rendered = ascii.render(framed, context: context, columns: columns)
+                rendered = ascii.render(framed, context: context, displaySize: viewport)
             case .vhs:
                 let image = effect.apply(to: mirrored, time: time - (startTime ?? time))
                 rendered = context.createCGImage(image, from: bounds)

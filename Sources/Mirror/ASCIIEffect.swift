@@ -18,16 +18,16 @@ final class ASCIIEffect {
         palette = scheme.colors
     }
 
-    static func columnCount(imageWidth: Int) -> Int {
-        // Preserve the approved fine-grained texture, independent of window size.
-        min(128, max(1, imageWidth / 7))
+    static func columnCount(imageWidth: Int, displayWidth: CGFloat) -> Int {
+        // About nine logical points per cell, independent of Retina scale.
+        min(128, max(1, min(imageWidth / 4, Int(displayWidth / 9))))
     }
 
-    func render(_ input: CIImage, context: CIContext, glow: Bool = true, columns requestedColumns: Int? = nil) -> CGImage? {
+    func render(_ input: CIImage, context: CIContext, glow: Bool = true, displaySize: CGSize? = nil) -> CGImage? {
         let width = Int(input.extent.width)
         let height = Int(input.extent.height)
         guard width > 0, height > 0 else { return nil }
-        let columns = min(width, max(1, requestedColumns ?? Self.columnCount(imageWidth: width)))
+        let columns = Self.columnCount(imageWidth: width, displayWidth: displaySize?.width ?? CGFloat(width))
         let cellWidth = CGFloat(width) / CGFloat(columns)
         let rows = max(1, Int(CGFloat(height) / (cellWidth * 1.42)))
         let cellHeight = CGFloat(height) / CGFloat(rows)
