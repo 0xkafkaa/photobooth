@@ -109,13 +109,16 @@ for glow in [false, true] {
         }
     }
 }
-let smallColumns = ASCIIEffect.columnCount(imageWidth: 1280, displayWidth: 360)
-let largeColumns = ASCIIEffect.columnCount(imageWidth: 1280, displayWidth: 960)
-precondition(smallColumns == 40 && largeColumns > smallColumns, "Smaller windows need fewer, larger characters")
-precondition(ASCIIEffect.columnCount(imageWidth: 720, displayWidth: 360) == smallColumns,
-             "Retina scale must not double the number of characters")
-let smallGrid = ASCIIEffect().render(shading, context: context, displaySize: CGSize(width: 360, height: 240))!
-let largeGrid = ASCIIEffect().render(shading, context: context, displaySize: CGSize(width: 960, height: 640))!
-precondition(smallGrid.width == largeGrid.width && smallGrid.height == largeGrid.height)
-precondition((smallGrid.dataProvider!.data! as Data) != (largeGrid.dataProvider!.data! as Data), "Resize must actually change the rendered grid")
-print("ASCII smoke test passed: orientation, background, shading, glow, color schemes, and window-adaptive grid.")
+let cameraColumns = ASCIIEffect.columnCount(imageWidth: 1280)
+precondition(cameraColumns == 128, "Restore the approved 128-column camera texture")
+precondition(ASCIIEffect.columnCount(imageWidth: 640) == 91, "Preserve the previous lower-resolution fallback")
+let fine = ASCIIEffect().render(shading, context: context, columns: cameraColumns)!
+let coarse = ASCIIEffect().render(shading, context: context, columns: 40)!
+precondition(fine.width == coarse.width && fine.height == coarse.height)
+precondition((fine.dataProvider!.data! as Data) != (coarse.dataProvider!.data! as Data), "The fine grid must actually replace the coarse grid")
+for width in [360, 720, 1280] {
+    let scaled = shading.transformed(by: CGAffineTransform(scaleX: CGFloat(width) / 640, y: CGFloat(width) / 640))
+    let frame = ASCIIEffect().render(scaled, context: context, columns: cameraColumns)
+    precondition(frame != nil, "Keep the camera's fine grid even when the viewport raster changes")
+}
+print("ASCII smoke test passed: orientation, background, shading, glow, color schemes, and restored fine grid.")

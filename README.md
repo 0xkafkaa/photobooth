@@ -36,13 +36,13 @@ Depth comes from local contrast, subject-only exposure metering, and a 48-step h
 
 Use **Command–Shift–A** to toggle ASCII, **Command–E** to switch to VHS, or **Command–0** for the clean camera. All three are also available in **View** and the right-click menu. ASCII is selected again when the app reopens.
 
-### Portrait framing and readable characters
+### Portrait framing and fine character texture
 
 Portrait framing starts enabled. Local face detection gently crops to your face and shoulders, leaving headroom and placing the face above center. Motion is smoothed with a small dead zone; brief missed detections keep the framing steady, and a longer absence eases back to the full view. Zoom is limited to 2.5× and the crop stays inside the camera image. With multiple faces, the largest detected face is used.
 
 Use **Command–Shift–P**, **View → Portrait Framing**, or the right-click menu to compare with the wider view. The setting is remembered. Framing applies only to ASCII; VHS and the clean camera stay unchanged.
 
-The grid adapts to the window's logical width, targeting roughly nine points per cell (up to 128 columns). A small window uses fewer, larger characters instead of shrinking an HD-sized grid into unreadable dots. Retina displays improve raster sharpness without doubling character density. The framed image matches the window aspect ratio, so the preview doesn't crop the portrait a second time.
+The fine character texture from the pre-portrait version is preserved: grid density follows the original camera resolution (128 columns at 720p), not the window width. Smaller windows no longer switch to fewer, larger characters. Automatic framing still follows your face, the framed image matches the window aspect ratio, and Retina rendering stays sharp. Colors, glyphs, shading, and glow are unchanged.
 
 Run `bash scripts/test-portrait.sh` to test crop geometry, smoothing, face-loss behavior, aspect changes, and output sizing without camera access.
 
