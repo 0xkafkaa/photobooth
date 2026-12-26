@@ -25,4 +25,16 @@ precondition(first != clean, "VHS must change the image")
 precondition(first != second, "Grain must animate")
 precondition(stride(from: 3, to: first.count, by: 4).allSatisfy { first[$0] == 255 },
              "Video must remain opaque inside the rounded window")
-print("VHS smoke test passed: renders, preserves dimensions and opacity, and animates.")
+// Verify tape processing itself, independently of the changing OSD counter.
+let tapeOnly = pixels(effect.apply(to: input, time: 0, showOSD: false))
+let tapeLater = pixels(effect.apply(to: input, time: 0.1, showOSD: false))
+precondition(tapeOnly != clean && tapeOnly != tapeLater, "Tape artifacts must animate without the OSD")
+_ = pixels(effect.apply(to: input, time: 4.2)) // Exercise the rolling tracking fault.
+
+for size in [CGSize(width: 1280, height: 720), CGSize(width: 360, height: 240)] {
+    let rectangle = CGRect(origin: .zero, size: size)
+    let frame = effect.apply(to: CIImage(color: CIColor(red: 0.6, green: 0.4, blue: 0.3)).cropped(to: rectangle), time: 1)
+    precondition(frame.extent == rectangle)
+    precondition(context.createCGImage(frame, from: rectangle) != nil)
+}
+print("VHS smoke test passed: tape artifacts, OSD, tracking, frame sizes, opacity, and animation.")

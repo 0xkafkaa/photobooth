@@ -26,7 +26,9 @@ No workspace-change hook or floating rule is needed. Remove any older Mirror `ex
 
 ## VHS effect
 
-Enabled by default: softened, faded colors, subtle animated red/blue color bleed, scanlines, grain, and a light vignette. Processing stays local using Core Image, with late frames dropped to keep the preview responsive. Capture prefers 720p and filtering is capped at 30 fps.
+Enabled by default: a worn-tape simulation with reduced signal resolution, horizontally smeared chroma, warm lifted blacks, uneven horizontal sync, animated analog noise, scanlines, bottom-edge head-switching distortion, and occasional rolling tracking faults. A soft, monospaced **PLAY / SP / elapsed counter** display completes the VCR look; it does not indicate recording.
+
+Processing stays local using Core Image. The tape signal is processed at up to 640 pixels wide and scaled back to the camera frame size. Late frames are dropped to keep the preview responsive. Capture prefers 720p and filtering is capped at 30 fps.
 
 Toggle with **Command–E**, **View → VHS Effect**, or **right-click → Toggle VHS Effect**. The clean view remains mirrored. The effect resets to enabled when the app reopens.
 
