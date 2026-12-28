@@ -85,9 +85,11 @@ Run the camera-free ASCII rendering smoke test with `bash scripts/test-ascii.sh`
 
 ## VHS effect
 
-Available as an alternative: a worn-tape simulation with reduced signal resolution, horizontally smeared chroma, warm lifted blacks, uneven horizontal sync, animated analog noise, scanlines, bottom-edge head-switching distortion, and occasional rolling tracking faults. A soft, monospaced **PLAY / SP / elapsed counter** display completes the VCR look; it does not indicate recording.
+A camcorder-style treatment tuned to the supplied `clip.mp4`: softer low-resolution detail, animated colored grain (strongest in shadows), subtle chroma bleed/fringing, cool shadows, warmer highlights, gentle highlight bloom, and a short exposure trail. The reference does not have VCR text or damaged-tape artifacts, so **PLAY/SP overlays, scanlines, tracking glitches, and bottom static have been removed**.
 
-Processing stays local using Core Image. The tape signal is processed at up to 640 pixels wide and scaled back to the camera frame size. Late frames are dropped to keep the preview responsive. Capture prefers 720p and filtering is capped at 30 fps.
+VHS center-crops the camera to the clip's **4:3 aspect ratio** without stretching faces. The preview fits that frame inside the floating window with black bars when needed. Other effects keep their existing framing.
+
+Processing stays local using Core Image at up to 720 pixels wide before scaling back to the cropped camera dimensions. One prior unblended frame supplies a brief motion trail; it resets after a pause or format change. Late frames are dropped to keep the preview responsive. Capture prefers 720p and filtering is capped at 30 fps. This approximates the clip's visual treatment; actual lighting, lens, exposure, and camera motion still affect the result. No reference footage or audio is bundled, played, or needed at runtime.
 
 Toggle with **Command–E**, **View → VHS Effect**, or **right-click → Toggle VHS Effect**. Selecting VHS replaces ASCII; toggling the selected effect off returns to the clean mirrored view.
 

@@ -164,6 +164,15 @@ final class PreviewView: NSView {
         onResize?(bounds.size, scale)
     }
 
+    func setEffect(_ effect: CameraEffect) {
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        // Preserve the clip-inspired 4:3 image with black bars instead of
+        // cropping it again to the shape of the floating window.
+        preview.contentsGravity = effect == .vhs ? .resizeAspect : .resizeAspectFill
+        CATransaction.commit()
+    }
+
     func display(_ image: CGImage) {
         CATransaction.begin()
         CATransaction.setDisableActions(true)
@@ -470,6 +479,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         vhsMenuItem?.state = effect == .vhs ? .on : .off
         cartoonMenuItem?.state = effect == .cartoon ? .on : .off
         cleanMenuItem?.state = effect == .clean ? .on : .off
+        (window?.contentView as? PreviewView)?.setEffect(effect)
         camera.setEffect(effect)
     }
 

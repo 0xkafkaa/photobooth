@@ -57,6 +57,10 @@ preview.setFrameSize(CGSize(width: 960, height: 600))
 preview.needsLayout = true
 preview.layoutSubtreeIfNeeded()
 precondition(viewport == CGSize(width: 960, height: 600))
+preview.setEffect(.vhs)
+precondition(preview.layer?.sublayers?.first?.contentsGravity == .resizeAspect, "Keep the VHS 4:3 image fully visible")
+preview.setEffect(.ascii)
+precondition(preview.layer?.sublayers?.first?.contentsGravity == .resizeAspectFill, "Other modes keep their existing fill behavior")
 precondition(delegate.makeCharacterStyleMenu().items.first?.state == .on, "Keep Symbols as the default")
 for style in CharacterStyle.allCases.reversed() {
     let menu = delegate.makeCharacterStyleMenu()
