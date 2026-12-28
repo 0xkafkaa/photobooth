@@ -198,6 +198,7 @@ final class PreviewView: NSView {
         menu.addItem(withTitle: "Toggle Fullscreen", action: #selector(NSWindow.toggleFullScreen(_:)), keyEquivalent: "")
         menu.addItem(withTitle: "Toggle ASCII Effect", action: #selector(AppDelegate.toggleASCII(_:)), keyEquivalent: "")
         menu.addItem(withTitle: "Toggle VHS Effect", action: #selector(AppDelegate.toggleVHS(_:)), keyEquivalent: "")
+        menu.addItem(withTitle: "Toggle Cartoon Effect", action: #selector(AppDelegate.toggleCartoon(_:)), keyEquivalent: "")
         menu.addItem(withTitle: "Clean Camera", action: #selector(AppDelegate.showClean(_:)), keyEquivalent: "")
         if let delegate = NSApp.delegate as? AppDelegate {
             let colors = NSMenuItem(title: "ASCII Colors", action: nil, keyEquivalent: "")
@@ -243,6 +244,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var effect: CameraEffect = .ascii
     private var asciiMenuItem: NSMenuItem?
     private var vhsMenuItem: NSMenuItem?
+    private var cartoonMenuItem: NSMenuItem?
     private var cleanMenuItem: NSMenuItem?
     private let preferences: UserDefaults
     private var colorScheme: ASCIIColorScheme
@@ -333,6 +335,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let vhs = NSMenuItem(title: "VHS Effect", action: #selector(toggleVHS(_:)), keyEquivalent: "e")
         viewMenu.addItem(vhs)
         vhsMenuItem = vhs
+        let cartoon = makeCartoonMenuItem()
+        cartoonMenuItem = cartoon
+        viewMenu.addItem(cartoon)
         let clean = NSMenuItem(title: "Clean Camera", action: #selector(showClean(_:)), keyEquivalent: "0")
         viewMenu.addItem(clean)
         cleanMenuItem = clean
@@ -351,6 +356,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         viewMenu.addItem(portrait)
         viewItem.submenu = viewMenu
         NSApp.mainMenu = main
+    }
+
+    func makeCartoonMenuItem() -> NSMenuItem {
+        let item = NSMenuItem(title: "Cartoon Effect", action: #selector(toggleCartoon(_:)), keyEquivalent: "t")
+        item.keyEquivalentModifierMask = [.command, .shift]
+        item.target = self
+        item.state = effect == .cartoon ? .on : .off
+        return item
     }
 
     func makeCharacterStyleMenu() -> NSMenu {
@@ -455,6 +468,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         effect = selected
         asciiMenuItem?.state = effect == .ascii ? .on : .off
         vhsMenuItem?.state = effect == .vhs ? .on : .off
+        cartoonMenuItem?.state = effect == .cartoon ? .on : .off
         cleanMenuItem?.state = effect == .clean ? .on : .off
         camera.setEffect(effect)
     }
@@ -465,6 +479,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     @objc func toggleVHS(_ sender: Any?) {
         selectEffect(effect == .vhs ? .clean : .vhs)
+    }
+
+    @objc func toggleCartoon(_ sender: Any?) {
+        selectEffect(effect == .cartoon ? .clean : .cartoon)
+        DispatchQueue.main.async { [weak self] in self?.window?.orderFrontRegardless() }
     }
 
     @objc func showClean(_ sender: Any?) {

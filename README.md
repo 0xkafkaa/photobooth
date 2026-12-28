@@ -93,6 +93,14 @@ Toggle with **Command–E**, **View → VHS Effect**, or **right-click → Toggl
 
 Run the camera-free rendering smoke test with `bash scripts/test-vhs.sh`.
 
+## Cartoon effect
+
+Use **Command–Shift–T**, **View → Cartoon Effect**, or **right-click → Toggle Cartoon Effect** for a live cel-shaded camera: smoother surfaces, flatter saturated colors, and dark contour lines. It runs locally with Core Image and requires no model downloads or uploads. The filter graph works at up to 960 pixels wide, then returns the original camera frame size; late frames are dropped rather than queued.
+
+This is a fast 2D cartoon filter, not a generative redraw into an animated show's characters. Your facial proportions and the room remain those of the camera image. Cartoon uses the full mirrored camera view; ASCII-only framing, characters, and color settings remain unchanged. Toggle again for the clean view, or select ASCII/VHS to return to those modes. ASCII remains the startup mode.
+
+Run `bash scripts/test-cartoon.sh` to test color flattening, ink outlines, opacity, and output dimensions without camera access.
+
 ## Controls
 
 - **Drag** the preview to move the window.
@@ -100,6 +108,7 @@ Run the camera-free rendering smoke test with `bash scripts/test-vhs.sh`.
 - **Double-click** or **Control–Command–F** to toggle fullscreen.
 - **Esc** to leave fullscreen.
 - **Command–Shift–A** to toggle ASCII; **Command–E** to toggle VHS.
+- **Command–Shift–T** to toggle Cartoon.
 - **Command–0** for the clean camera.
 - **Command–Shift–C** to cycle ASCII color schemes.
 - **Command–Shift–P** to toggle portrait framing.

@@ -72,4 +72,17 @@ for style in CharacterStyle.allCases.reversed() {
 let nextStyle = delegate.makeCharacterStyleMenu().items.last!
 precondition(app.sendAction(nextStyle.action!, to: nextStyle.target, from: nextStyle))
 precondition(preferences.string(forKey: "characterStyle") == CharacterStyle.chinese.rawValue)
-print("UI smoke test passed: existing menus, panel lifecycle, character-style selection, persistence, and cycling.")
+let cartoon = delegate.makeCartoonMenuItem()
+precondition(cartoon.state == .off)
+precondition(cartoon.keyEquivalent == "t" && cartoon.keyEquivalentModifierMask == [.command, .shift])
+for _ in 0..<3 {
+    precondition(app.sendAction(cartoon.action!, to: cartoon.target, from: cartoon))
+    precondition(delegate.makeCartoonMenuItem().state == .on)
+    precondition(app.sendAction(cartoon.action!, to: cartoon.target, from: cartoon))
+    precondition(delegate.makeCartoonMenuItem().state == .off)
+}
+delegate.toggleCartoon(nil)
+delegate.toggleASCII(nil)
+precondition(delegate.makeCartoonMenuItem().state == .off, "Selecting ASCII must deselect Cartoon")
+precondition(!delegate.applicationShouldTerminateAfterLastWindowClosed(app))
+print("UI smoke test passed: existing menus, character styles, cartoon selection, shortcuts, and panel lifecycle.")

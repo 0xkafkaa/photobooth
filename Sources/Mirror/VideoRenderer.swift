@@ -3,7 +3,7 @@ import CoreImage
 import CoreText
 
 enum CameraEffect {
-    case clean, vhs, ascii
+    case clean, vhs, ascii, cartoon
 }
 
 /// Filtering stays off the UI thread, with at most one frame awaiting display.
@@ -17,6 +17,7 @@ final class VideoRenderer: NSObject, AVCaptureVideoDataOutputSampleBufferDelegat
     private var lastFrameTime = -Double.infinity
     private var startTime: Double?
     private let effect = VHSEffect()
+    private let cartoon = CartoonEffect()
     private let ascii = ASCIIEffect()
     private let subject = SubjectIsolation()
     private let portrait = PortraitFramer()
@@ -75,6 +76,8 @@ final class VideoRenderer: NSObject, AVCaptureVideoDataOutputSampleBufferDelegat
                     ])
                     .cropped(to: CGRect(origin: .zero, size: size))
                 rendered = ascii.render(framed, context: context, displaySize: viewport)
+            case .cartoon:
+                rendered = context.createCGImage(cartoon.apply(to: mirrored), from: bounds)
             case .vhs:
                 let image = effect.apply(to: mirrored, time: time - (startTime ?? time))
                 rendered = context.createCGImage(image, from: bounds)
