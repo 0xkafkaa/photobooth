@@ -78,8 +78,7 @@ final class VideoRenderer: NSObject, AVCaptureVideoDataOutputSampleBufferDelegat
             case .cartoon:
                 rendered = context.createCGImage(cartoon.apply(to: mirrored), from: bounds)
             case .vhs:
-                let framed = VHSEffect.framedInput(mirrored)
-                let image = effect.apply(to: framed, time: time - (startTime ?? time))
+                let image = effect.apply(to: mirrored, time: time - (startTime ?? time))
                 rendered = context.createCGImage(image, from: image.extent)
             case .clean:
                 rendered = context.createCGImage(mirrored, from: bounds)

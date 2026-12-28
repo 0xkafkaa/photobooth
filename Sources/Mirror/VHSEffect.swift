@@ -8,17 +8,6 @@ final class VHSEffect {
     private var previousBase: CIImage?
     private var previousTime = -Double.infinity
 
-    /// Center-crop to the reference's 4:3 composition without stretching faces.
-    static func framedInput(_ input: CIImage) -> CIImage {
-        let source = input.extent
-        let width = min(source.width, source.height * 4 / 3)
-        let height = width * 3 / 4
-        let crop = CGRect(x: source.midX - width / 2, y: source.midY - height / 2,
-                          width: width, height: height)
-        return input.cropped(to: crop)
-            .transformed(by: CGAffineTransform(translationX: -crop.minX, y: -crop.minY))
-    }
-
     func apply(to input: CIImage, time: Double) -> CIImage {
         let original = input.extent
         let scale = min(1, 720 / original.width)

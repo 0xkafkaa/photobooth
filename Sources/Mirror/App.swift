@@ -167,9 +167,8 @@ final class PreviewView: NSView {
     func setEffect(_ effect: CameraEffect) {
         CATransaction.begin()
         CATransaction.setDisableActions(true)
-        // Preserve the clip-inspired 4:3 image with black bars instead of
-        // cropping it again to the shape of the floating window.
-        preview.contentsGravity = effect == .vhs ? .resizeAspect : .resizeAspectFill
+        // All effects fill the floating window without forced letterboxing.
+        preview.contentsGravity = .resizeAspectFill
         CATransaction.commit()
     }
 
